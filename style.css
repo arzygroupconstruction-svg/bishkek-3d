@@ -1,0 +1,157 @@
+/* Интерфейс в духе «жидкого стекла» Apple: прозрачные слои, размытие, блик по краю. */
+:root {
+  --page: #0e131b;
+  --text: #f4f6fb;
+  --muted: rgba(235, 240, 255, .6);
+  --accent: #f2c586;
+
+  --glass: rgba(28, 36, 52, .44);
+  --glass-shine: rgba(255, 255, 255, .09);
+  --rim-bright: rgba(255, 255, 255, .5);
+  --rim-soft: rgba(255, 255, 255, .1);
+  --shadow: 0 12px 40px rgba(0, 0, 0, .38), 0 2px 8px rgba(0, 0, 0, .2);
+  --fill: rgba(255, 255, 255, .08);
+  --fill-hover: rgba(255, 255, 255, .11);
+  --thumb: rgba(255, 255, 255, .2);
+  --hair: rgba(255, 255, 255, .11);
+  color-scheme: dark;
+}
+:root[data-theme="day"] {
+  --page: #e8eaed;
+  --text: #1d1f24;
+  --muted: rgba(40, 46, 58, .66);
+  --accent: #a8682f;
+
+  --glass: rgba(255, 255, 255, .48);
+  --glass-shine: rgba(255, 255, 255, .5);
+  --rim-bright: rgba(255, 255, 255, 1);
+  --rim-soft: rgba(255, 255, 255, .45);
+  --shadow: 0 12px 40px rgba(31, 41, 61, .16), 0 2px 8px rgba(31, 41, 61, .08), 0 0 0 .5px rgba(31, 41, 61, .1);
+  --fill: rgba(40, 46, 58, .07);
+  --fill-hover: rgba(40, 46, 58, .09);
+  --thumb: rgba(255, 255, 255, .95);
+  --hair: rgba(40, 46, 58, .11);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%; background: var(--page); color: var(--text);
+  font: 14px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+#map { position: fixed; inset: 0; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* ---------- стекло ---------- */
+.panel, .card, .views, .theme, .status, .marker span,
+.maplibregl-ctrl.maplibregl-ctrl-group {
+  background: linear-gradient(155deg, var(--glass-shine), transparent 45%), var(--glass);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  backdrop-filter: blur(26px) saturate(180%);
+  box-shadow: var(--shadow), inset 0 1px 12px var(--rim-soft);
+}
+.panel, .card, .views, .theme, .status { position: fixed; z-index: 2; }
+
+/* блик по кромке: ярче сверху слева и снизу справа */
+.panel::before, .card::before, .views::before, .theme::before, .status::before,
+.marker span::before, .maplibregl-ctrl.maplibregl-ctrl-group::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(145deg, var(--rim-bright), transparent 32%, transparent 68%, var(--rim-soft));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+/* ---------- левая панель ---------- */
+.panel { top: 16px; left: 16px; width: 300px; max-height: calc(100% - 32px); display: flex; flex-direction: column; padding: 20px 12px 12px; border-radius: 30px; }
+header { padding: 0 8px; }
+h1 { margin: 0; font-size: 28px; line-height: 1.1; font-weight: 700; letter-spacing: -.025em; }
+h1 span { font-weight: 300; color: var(--muted); }
+header p { margin: 4px 0 16px; color: var(--muted); font-size: 13px; }
+header p b { font-weight: 600; color: var(--text); }
+
+#list { list-style: none; margin: 8px 0 0; padding: 0; overflow: auto; }
+#list button { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; padding: 11px 12px; border-radius: 18px; transition: background .2s; }
+#list button:hover { background: var(--fill-hover); }
+#list i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+#list span { flex: 1; min-width: 0; }
+#list b { display: block; font-weight: 600; font-size: 14px; letter-spacing: -.01em; }
+#list small { color: var(--muted); font-size: 12px; }
+.empty { padding: 14px 12px; border-radius: 18px; background: var(--fill); color: var(--muted); font-size: 13px; }
+
+/* ---------- переключатели ---------- */
+.theme, .views { display: flex; gap: 2px; padding: 4px; border-radius: 999px; white-space: nowrap; }
+.theme { top: 16px; right: 64px; }
+.views { left: 50%; bottom: 40px; transform: translateX(-50%); }
+.theme hr { width: 1px; margin: 7px 3px; border: 0; background: var(--hair); }
+#labels .off { display: none; }
+#labels[aria-pressed="true"] .off { display: inline; }
+.theme button, .views button { height: 34px; min-width: 34px; border-radius: 999px; font-size: 13px; font-weight: 500; display: grid; place-items: center; transition: background .25s, box-shadow .25s; }
+.views button { padding: 0 16px; }
+.views #rotate { padding: 0; }
+.theme button:hover, .views button:hover { background: var(--fill-hover); }
+.theme button[aria-pressed="true"], .views button[aria-pressed="true"] { background: var(--thumb); box-shadow: 0 1px 6px rgba(0, 0, 0, .16); }
+svg.icon { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- карточка объекта ---------- */
+.card { right: 16px; bottom: 40px; width: 280px; max-height: calc(100% - 128px); overflow: auto; padding: 18px; border-radius: 30px; }
+.card h2 { margin: 0 40px 4px 0; font-size: 22px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; }
+.address { margin: 0; color: var(--muted); font-size: 13px; }
+.card h3 { margin: 16px 0 8px; color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.near-list { list-style: none; margin: 0; padding: 4px; border-radius: 20px; background: var(--fill); }
+.near-list button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 16px; text-align: left; transition: background .2s; }
+.near-list button:hover { background: var(--fill-hover); }
+.near-list button[aria-pressed="true"] { background: var(--thumb); box-shadow: 0 1px 6px rgba(0, 0, 0, .16); }
+.near-list i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.near-list span { flex: 1; min-width: 0; }
+.near-list b { display: block; font-size: 13px; font-weight: 600; }
+.near-list small { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.near-list em { font-style: normal; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.link { display: block; width: 100%; margin-top: 10px; padding: 9px; border-radius: 999px; background: var(--fill); color: inherit; text-align: center; text-decoration: none; font-size: 13px; font-weight: 600; }
+.link:hover { background: var(--fill-hover); }
+.close { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 50%; background: var(--fill); font-size: 19px; line-height: 1; color: var(--muted); }
+.close:hover { background: var(--fill-hover); color: var(--text); }
+
+.status { top: 16px; left: 50%; transform: translateX(-50%); padding: 8px 18px; border-radius: 999px; font-size: 12px; white-space: nowrap; }
+
+/* ---------- названия объектов на выносных линиях ---------- */
+.marker { display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.marker span { position: relative; display: flex; align-items: center; gap: 7px; border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; pointer-events: auto; cursor: pointer; }
+.marker i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.marker b { position: relative; width: 1.5px; height: var(--line, 70px); margin-bottom: var(--roof, 0px); background: var(--accent); }
+.marker b::after { content: ''; position: absolute; left: -2.75px; bottom: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+
+/* ---------- кнопки карты ---------- */
+.maplibregl-ctrl-top-right .maplibregl-ctrl { margin: 16px 16px 0 0; }
+.maplibregl-ctrl.maplibregl-ctrl-group { position: relative; border-radius: 999px; padding: 4px; }
+.maplibregl-ctrl-group button { width: 34px; height: 34px; border-radius: 999px; }
+.maplibregl-ctrl-group button + button { border-top: 0; }
+.maplibregl-ctrl-group button:not(:disabled):hover { background: var(--fill-hover); }
+:root:not([data-theme="day"]) .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1); }
+.maplibregl-ctrl.maplibregl-ctrl-attrib { background: var(--glass); color: var(--muted); border-radius: 999px; font-size: 11px; -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.maplibregl-ctrl.maplibregl-ctrl-attrib a { color: inherit; }
+:root:not([data-theme="day"]) .maplibregl-ctrl-attrib-button { filter: invert(1); }
+
+/* ---------- телефон ---------- */
+@media (max-width: 700px) {
+  .panel { top: auto; bottom: 8px; left: 8px; width: calc(100% - 16px); max-height: 34%; padding: 10px; border-radius: 28px; }
+  .panel header { display: none; }
+  .views { top: 10px; bottom: auto; left: 8px; transform: none; }
+  .views button { padding: 0 10px; }
+  .theme { top: 10px; right: 8px; }
+  /* открытая карточка заменяет список, чтобы не закрывать здание */
+  .card { left: 8px; right: 8px; width: auto; bottom: 8px; max-height: 46%; }
+  .panel:has(~ .card:not([hidden])) { display: none; }
+  .maplibregl-ctrl-top-right { display: none; }
+  .maplibregl-ctrl-bottom-right { top: 60px; bottom: auto; }
+  .status { top: 64px; }
+}
+
+/* если в системе отключена прозрачность — плотный фон вместо стекла */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass: #1b2231; }
+  :root[data-theme="day"] { --glass: #ffffff; }
+}

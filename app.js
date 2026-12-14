@@ -1,0 +1,284 @@
+(function () {
+  const VIEWS = {
+    overview:  { center: [74.595, 42.853], zoom: 12.05, pitch: 64, bearing: 180 }, // все объекты, за ними хребет
+    center:    { center: [74.606, 42.875], zoom: 15.2, pitch: 62, bearing: -20 },
+    mountains: { center: [74.52, 42.60],   zoom: 11.4, pitch: 76, bearing: 178 },
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const { OBJECTS, PLACES, CATEGORIES, NEAR_RADIUS } = window;
+
+  let lights = null;
+  let near = null;
+  let current = null; // выбранный объект
+  let category = null; // выбранный тип мест рядом; null — по одному ближайшему каждого типа
+
+  // выбор «день/ночь» запоминается; ?theme=day или ?theme=night задаёт его из ссылки
+  const wanted = new URLSearchParams(location.search).get('theme') || localStorage.getItem('theme');
+  let theme = wanted === 'day' ? 'day' : 'night';
+  document.documentElement.dataset.theme = theme;
+
+  const map = new maplibregl.Map(Object.assign({
+    container: 'map', style: window.makeStyle(theme), maxPitch: 80, minZoom: 9.5,
+    maxBounds: [[73.8, 42.15], [75.4, 43.25]],
+    canvasContextAttributes: { antialias: true },
+    attributionControl: { compact: true },
+  }, VIEWS.overview));
+  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+  window.map = map;
+
+  // центр карты держим в части экрана, не закрытой панелью и карточкой
+  function padding() {
+    const phone = window.innerWidth <= 700;
+    const open = !$('card').hidden;
+    return {
+      left: phone ? 0 : 316,
+      right: !phone && open ? 300 : 0,
+      top: phone && open ? 60 : 0,
+      bottom: phone && open ? Math.round(window.innerHeight * 0.46) : 0,
+    };
+  }
+  const padMap = () => map.setPadding(padding());
+  padMap();
+  window.addEventListener('resize', padMap);
+
+  const markers = new Map();
+
+  // На старте карта считает высоту земли под камерой нулевой, а город на рельефе
+  // выше: камера уходила «под землю» и экран пустел. Задаём высоту сами.
+  const CITY_GROUND = window.CITY_LEVEL * 1.5; // ровная плоскость города × преувеличение рельефа
+
+  function holdGround(height) {
+    map.setCenterClampedToGround(false);
+    map.setCenterElevation(height);
+  }
+  const followGround = () => map.setCenterClampedToGround(true);
+
+  function fly(target) {
+    map.stop();
+    const ground = map.queryTerrainElevation(target.center) || CITY_GROUND;
+    holdGround(ground); // на время перелёта высота не меняется
+    map.flyTo({ ...target, elevation: ground });
+    map.once('moveend', followGround);
+  }
+  // именно style.load: событие load приходит позже и оборвало бы уже начатый перелёт
+  map.once('style.load', () => {
+    if (map.isMoving()) return;
+    holdGround(CITY_GROUND);
+    followGround();
+  });
+
+  // Названия стоят высоко над крышами на выносных линиях. Если две подписи
+  // наезжают друг на друга, у дальней линия удлиняется.
+  function layoutLabels() {
+    const tilt = Math.sin(map.getPitch() * Math.PI / 180);
+    const scale = 512 * 2 ** map.getZoom() / 40075017;
+    const placed = [];
+    [...markers]
+      .filter(([, m]) => !m.getElement().hidden)
+      .map(([o, m]) => ({ o, el: m.getElement(), at: map.project(o.coords) }))
+      .sort((a, b) => b.at.y - a.at.y) // ближним достаются короткие линии
+      .forEach(({ o, el, at }) => {
+        const { offsetWidth: w, offsetHeight: h } = el.firstElementChild;
+        const height = o.height || (o.floors || window.DEFAULT_FLOORS) * 3.2;
+        const roof = height * tilt * scale / Math.cos(o.coords[1] * Math.PI / 180);
+        const box = (line) => ({ left: at.x - w / 2, right: at.x + w / 2, bottom: at.y - roof - line, top: at.y - roof - line - h });
+        let line = 70;
+        const overlaps = (r) => placed.some((p) => r.left < p.right + 6 && r.right > p.left - 6 && r.top < p.bottom + 6 && r.bottom > p.top - 6);
+        while (overlaps(box(line)) && line < 420) line += 8;
+        placed.push(box(line));
+        el.style.setProperty('--roof', `${Math.round(roof)}px`);
+        el.style.setProperty('--line', `${line}px`);
+      });
+  }
+
+  // всё, что в радиусе от объекта, от ближнего к дальнему
+  const around = (o) => PLACES
+    .map(([type, name, lng, lat]) => ({ category: type, name, coords: [lng, lat], meters: window.distance(o.coords, [lng, lat]) }))
+    .filter((p) => p.meters <= NEAR_RADIUS)
+    .sort((a, b) => a.meters - b.meters);
+
+  function drawNear() {
+    if (!near) return;
+    if (!current) return near.clear();
+    const all = around(current);
+    const items = category
+      ? all.filter((p) => p.category === category)
+      : all.filter((p, i) => all.findIndex((q) => q.category === p.category) === i);
+    near.show(current.coords, items);
+  }
+
+  const meters = (value) => `${Math.max(10, Math.round(value / 10) * 10)} м`;
+
+  function select(o) {
+    current = o;
+    category = null;
+    stopRotation();
+
+    const all = around(o);
+    const rows = CATEGORIES.map(([key, label, color]) => {
+      const found = all.filter((p) => p.category === key);
+      if (!found.length) return '';
+      return `<li><button data-category="${key}" aria-pressed="false" style="--c:${color}">
+        <i></i><span><b>${label} · ${found.length}</b><small>${esc(found[0].name)}</small></span><em>${meters(found[0].meters)}</em>
+      </button></li>`;
+    }).join('');
+
+    const card = $('card');
+    card.innerHTML = `
+      <button class="close" aria-label="Закрыть">×</button>
+      <h2>${esc(o.name)}</h2>
+      <p class="address">${esc(o.address)}</p>
+      ${o.model ? '<button class="link" data-look>Посмотреть здание</button>' : ''}
+      <h3>Рядом, до ${NEAR_RADIUS} м</h3>
+      <ul class="near-list">${rows || '<li class="empty">На открытой карте здесь пока ничего не отмечено.</li>'}</ul>
+      ${/^https:/.test(o.gis || '') ? `<a class="link" href="${esc(o.gis)}" target="_blank" rel="noopener">Открыть в 2ГИС</a>` : ''}`;
+    card.querySelector('.close').onclick = closeCard;
+    const look = card.querySelector('[data-look]');
+    if (look) look.onclick = () => {
+      stopRotation();
+      // дом занимает свободную часть экрана; сдвигаем центр вниз, чтобы крыша не упиралась в край
+      const free = padding();
+      const room = window.innerHeight - free.top - free.bottom;
+      const phone = window.innerWidth <= 700; // сверху кнопки и подпись: нужно больше запаса
+      fly({ center: o.coords, zoom: 18.6 + Math.log2(room / 800) - (phone ? 0.2 : 0), pitch: 68, bearing: 62,
+        padding: { ...free, top: free.top + Math.round(room * (phone ? 0.55 : 0.24)) }, duration: 2200 });
+    };
+    card.querySelectorAll('[data-category]').forEach((b) => {
+      b.onclick = () => {
+        category = category === b.dataset.category ? null : b.dataset.category;
+        card.querySelectorAll('[data-category]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.category === category));
+        drawNear();
+      };
+    });
+    card.hidden = false;
+    card.scrollTop = 0;
+    drawNear();
+    applyQuiet();
+
+    // подбираем масштаб так, чтобы круг поместился в свободную часть экрана
+    const free = padding();
+    const size = Math.max(260, Math.min(window.innerWidth - free.left - free.right, window.innerHeight - free.top - free.bottom - 100));
+    const zoom = Math.log2(78271.5 * Math.cos(o.coords[1] * Math.PI / 180) * size / (2.2 * NEAR_RADIUS));
+    fly({ center: o.coords, zoom: Math.min(16, Math.max(14.6, zoom)), pitch: 50, bearing: -20, padding: free, duration: 2200 });
+  }
+
+  window.selectObject = select; // нажатие по 3D-модели
+
+  function closeCard() {
+    $('card').hidden = true;
+    current = null;
+    drawNear();
+    applyQuiet();
+    padMap();
+  }
+
+  function renderList() {
+    $('list').replaceChildren(...OBJECTS.map((o) => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.innerHTML = `<i></i><span><b>${esc(o.name)}</b><small>${esc(o.address)}</small></span>`;
+      b.onclick = () => select(o);
+      li.append(b);
+      return li;
+    }));
+  }
+
+  OBJECTS.forEach((o) => {
+    const el = document.createElement('button');
+    el.className = 'marker';
+    el.setAttribute('aria-label', o.name);
+    el.innerHTML = `<span><i></i>${esc(o.name)}</span><b></b>`;
+    el.onclick = (e) => { e.stopPropagation(); select(o); };
+    markers.set(o, new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(o.coords).addTo(map));
+  });
+
+  map.on('render', layoutLabels);
+
+  window.whenMapLoaded = new Promise((resolve) => map.once('load', resolve)); // для 3D-моделей
+  map.on('load', () => {
+    lights = window.addLights(map, OBJECTS, theme);
+    lights.ids.forEach((id) => map.on('click', id, (e) => select(OBJECTS.find((o) => o.id === e.features[0].properties.id))));
+    near = window.addNearLayer(map, theme);
+    drawNear();
+  });
+  map.once('idle', () => { $('status').hidden = true; });
+
+  // одна кнопка убирает все подписи карты, названия наших объектов остаются
+  let quiet = localStorage.getItem('quiet') === '1';
+  function applyQuiet() {
+    $('labels').setAttribute('aria-pressed', quiet);
+    $('labels').title = quiet ? 'Показать подписи карты' : 'Скрыть подписи карты';
+    $('labels').setAttribute('aria-label', $('labels').title);
+    window.makeStyle(theme).layers
+      .filter((l) => l.type === 'symbol' && map.getLayer(l.id))
+      // пока открыт объект, заведения показывает список «Рядом» — не дублируем их
+      .forEach((l) => map.setLayoutProperty(l.id, 'visibility', quiet || (current && l.id === 'poi') ? 'none' : 'visible'));
+  }
+  $('labels').onclick = () => {
+    quiet = !quiet;
+    localStorage.setItem('quiet', quiet ? '1' : '0');
+    applyQuiet();
+  };
+  map.once('style.load', applyQuiet);
+
+  // перекрашиваем слои на месте: камера и выбранный объект не сбиваются
+  function repaint() {
+    const style = window.makeStyle(theme);
+    style.layers.forEach((layer) => {
+      Object.entries(layer.paint).forEach(([key, value]) => map.setPaintProperty(layer.id, key, value));
+    });
+    map.setSky(style.sky);
+    map.setLight(style.light);
+    // рельеф кэширует плоские слои картинками; без сброса дороги остаются старого цвета
+    map.setTerrain(null);
+    map.setTerrain(style.terrain);
+    if (lights) lights.theme(theme);
+    if (near) near.theme(theme);
+  }
+
+  const themeButtons = document.querySelectorAll('[data-set-theme]');
+  const markTheme = () => themeButtons.forEach((b) => b.setAttribute('aria-pressed', b.dataset.setTheme === theme));
+  themeButtons.forEach((b) => {
+    b.onclick = () => {
+      theme = b.dataset.setTheme;
+      localStorage.setItem('theme', theme);
+      document.documentElement.dataset.theme = theme;
+      markTheme();
+      if (map.style._loaded) repaint();
+      else map.once('style.load', repaint);
+    };
+  });
+  markTheme();
+  map.on('error', (e) => console.warn(e.error && e.error.message));
+
+  let frame = null;
+  function stopRotation() {
+    cancelAnimationFrame(frame);
+    frame = null;
+    $('rotate').setAttribute('aria-pressed', 'false');
+  }
+  $('rotate').onclick = () => {
+    if (frame) return stopRotation();
+    $('rotate').setAttribute('aria-pressed', 'true');
+    let last = performance.now();
+    const step = (now) => {
+      map.setBearing(map.getBearing() + (now - last) * 0.004);
+      last = now;
+      frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+  };
+  ['mousedown', 'touchstart', 'wheel'].forEach((t) => map.on(t, stopRotation));
+
+  document.querySelectorAll('[data-view]').forEach((b) => {
+    b.onclick = () => {
+      stopRotation();
+      closeCard();
+      fly({ ...VIEWS[b.dataset.view], padding: padding(), duration: 2600 });
+    };
+  });
+
+  renderList();
+})();

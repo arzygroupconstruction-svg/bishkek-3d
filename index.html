@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ARZY Group · Бишкек 3D</title>
+  <meta name="description" content="3D-карта Бишкека: объекты ARZY Group и что есть рядом с ними">
+  <meta property="og:title" content="ARZY Group · Бишкек 3D">
+  <meta property="og:description" content="3D-карта Бишкека: объекты ARZY Group и что есть рядом с ними">
+  <meta property="og:type" content="website">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="map"></div>
+
+  <aside class="panel">
+    <header>
+      <h1>Бишкек <span>3D</span></h1>
+      <p>Объекты <b>ARZY Group</b></p>
+    </header>
+    <ul id="list"></ul>
+  </aside>
+
+  <div class="theme" role="group" aria-label="Освещение">
+    <button data-set-theme="day" aria-label="День" title="День"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3 7 7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></svg></button>
+    <button data-set-theme="night" aria-label="Ночь" title="Ночь"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg></button>
+    <hr>
+    <button id="labels" aria-pressed="false" aria-label="Скрыть подписи карты" title="Скрыть подписи карты"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 8 6l5 12M4.8 14h6.4M15 12.5c.5-1 1.4-1.5 2.5-1.5 1.6 0 2.5 1 2.5 2.6V18m0-3.2c-3.2 0-5 .5-5 1.9 0 .9.8 1.5 2 1.5 1.6 0 3-.9 3-2.4"/><path class="off" d="M4 4l16 16"/></svg></button>
+  </div>
+
+  <nav class="views">
+    <button data-view="overview">Обзор</button>
+    <button data-view="center">Центр</button>
+    <button data-view="mountains">Горы</button>
+    <button id="rotate" aria-pressed="false" aria-label="Вращение" title="Вращение"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 3.5v4h-4"/></svg></button>
+  </nav>
+
+  <article class="card" id="card" hidden></article>
+  <div class="status" id="status">Загружаем город…</div>
+
+  <script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+  <script src="objects.js"></script>
+  <script src="nearby.js"></script>
+  <script src="near-layer.js"></script>
+  <script src="map-style.js"></script>
+  <script src="lights.js"></script>
+  <script src="app.js"></script>
+  <script type="module" src="model-layer.js"></script>
+</body>
+</html>
