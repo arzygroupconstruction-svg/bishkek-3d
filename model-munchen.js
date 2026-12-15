@@ -1,13 +1,13 @@
 // 3D-модель дома München по рендерам и генплану: три секции, цоколь, рамы и подсветка.
 // Координаты модели в метрах: x на восток, y вверх, z на юг. Главный фасад смотрит на запад.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
+import { seeded, sheet, glowTexture } from './model-kit.js';
 
 const W = 21.5;          // ширина дома (запад — восток)
 const L = 48.5;          // длина вдоль улицы Абдрахманова
 const PLINTH = 7.2;      // двухэтажный цоколь
 const FLOOR = 3.15;      // жилой этаж
 const ROOF = 47;
-const PX = 20;           // точек текстуры на метр
 
 // секции: u — расстояние от северного торца
 const SECTIONS = [
@@ -28,35 +28,6 @@ const COLORS = {
     led: '#ffdfa8', rail: '#8d9ab0',
   },
 };
-
-function seeded(seed) {
-  let s = seed % 2147483647 || 1;
-  return () => (s = s * 48271 % 2147483647) / 2147483647;
-}
-
-// холст фасада: координаты задаются в метрах (u слева направо, h от земли)
-function sheet(width, bottom, top, draw) {
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(width * PX);
-  canvas.height = Math.round((top - bottom) * PX);
-  const ctx = canvas.getContext('2d');
-  const rect = (u, h, w, height, color) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(u * PX, (top - h - height) * PX, w * PX, height * PX);
-  };
-  const text = (value, u, h, size, color, align = 'center') => {
-    ctx.fillStyle = color;
-    ctx.font = `700 ${size * PX}px "Helvetica Neue", Arial, sans-serif`;
-    ctx.textAlign = align;
-    ctx.textBaseline = 'middle';
-    ctx.fillText(value, u * PX, (top - h) * PX);
-  };
-  draw(rect, text);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
-  return texture;
-}
 
 function window_(rect, c, night, rnd, u, h, w, height) {
   const lit = !night || rnd() < 0.72;
@@ -126,21 +97,6 @@ function plinthFace(theme, length, piers, seed, signs) {
       if (signs && signs[i] === 'ПАРКИНГ') rect(from, 0, width, 3.35, '#0b0b0d');
     }
   });
-}
-
-function glowTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  const gradient = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
-  gradient.addColorStop(0, 'rgba(255,190,110,0.9)');
-  gradient.addColorStop(0.45, 'rgba(255,178,92,0.38)');
-  gradient.addColorStop(1, 'rgba(255,170,80,0)');
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 256, 256);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
 }
 
 export function buildMunchen() {

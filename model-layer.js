@@ -1,16 +1,31 @@
 // Ставит 3D-модели объектов на карту (three.js поверх MapLibre).
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
 import { buildMunchen } from './model-munchen.js';
+import { buildGrey } from './model-grey.js';
+import { buildMono } from './model-mono.js';
+import { buildOptimum } from './model-optimum.js';
+import { buildOnis } from './model-onis.js';
+import { buildMetropole } from './model-metropole.js';
+import { buildChicago } from './model-chicago.js';
+import { buildMedina } from './model-medina.js';
+import { buildRedtown } from './model-redtown.js';
 
-const BUILDERS = { munchen: buildMunchen };
+const BUILDERS = { munchen: buildMunchen, grey: buildGrey, mono: buildMono, optimum: buildOptimum, onis: buildOnis, metropole: buildMetropole, chicago: buildChicago,
+  medina: buildMedina, redtown: buildRedtown };
+let renderer; // один на все модели
 const theme = () => document.documentElement.dataset.theme;
 
 function footprint(o, margin) {
   const [lng, lat] = o.coords;
   const kx = 111320 * Math.cos(lat * Math.PI / 180);
-  const x = o.size[0] / 2 + margin;
-  const y = o.size[1] / 2 + margin;
-  return [[-x, -y], [x, -y], [x, y], [-x, y], [-x, -y]].map(([dx, dy]) => [lng + dx / kx, lat + dy / 110540]);
+  // site — участок в осях модели [x1, z1, x2, z2], если он не по центру дома
+  const [x1, z1, x2, z2] = o.site || [-o.size[0] / 2, -o.size[1] / 2, o.size[0] / 2, o.size[1] / 2];
+  const left = x1 - margin, right = x2 + margin, south = -z2 - margin, north = -z1 + margin;
+  const turn = (o.heading || 0) * Math.PI / 180;
+  return [[left, south], [right, south], [right, north], [left, north], [left, south]].map(([dx, dy]) => [
+    lng + (dx * Math.cos(turn) - dy * Math.sin(turn)) / kx,
+    lat + (dx * Math.sin(turn) + dy * Math.cos(turn)) / 110540,
+  ]);
 }
 
 function layerFor(map, o) {
@@ -19,7 +34,6 @@ function layerFor(map, o) {
   const camera = new THREE.Camera();
   scene.add(model.object);
   model.setTheme(theme());
-  let renderer;
 
   // нажатие по дому: луч из точки экрана в модель
   const ray = new THREE.Raycaster();
@@ -40,6 +54,7 @@ function layerFor(map, o) {
     layer: {
       id: `model-${o.model}`, type: 'custom', renderingMode: '3d',
       onAdd(_, gl) {
+        if (renderer) return;
         renderer = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true });
         renderer.autoClear = false;
       },

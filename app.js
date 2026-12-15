@@ -142,7 +142,7 @@
       const free = padding();
       const room = window.innerHeight - free.top - free.bottom;
       const phone = window.innerWidth <= 700; // сверху кнопки и подпись: нужно больше запаса
-      fly({ center: o.coords, zoom: 18.6 + Math.log2(room / 800) - (phone ? 0.2 : 0), pitch: 68, bearing: 62,
+      fly({ center: o.coords, zoom: 18.6 + Math.log2(room / 800) - (phone ? 0.2 : 0) - (o.lookOut || 0), pitch: 68, bearing: o.look ?? 62,
         padding: { ...free, top: free.top + Math.round(room * (phone ? 0.55 : 0.24)) }, duration: 2200 });
     };
     card.querySelectorAll('[data-category]').forEach((b) => {

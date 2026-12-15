@@ -14,7 +14,28 @@
     return CITY_LEVEL + (above < BLEND ? above * above / (2 * BLEND) : above - BLEND / 2);
   }
 
+  // Внутри этой рамки (город и долина севернее) земля заведомо ниже CITY_LEVEL:
+  // такие куски не скачиваем, а сразу рисуем ровными.
+  const FLAT_AREA = { west: 74.2, south: 42.83, east: 75.0, north: 43.25 };
+  function insideFlatArea(url) {
+    const [z, x, y] = url.match(/(\d+)\/(\d+)\/(\d+)\.png$/).slice(1).map(Number);
+    const lon = (column) => column / 2 ** z * 360 - 180;
+    const lat = (row) => Math.atan(Math.sinh(Math.PI * (1 - 2 * row / 2 ** z))) * 180 / Math.PI;
+    return lon(x) >= FLAT_AREA.west && lon(x + 1) <= FLAT_AREA.east
+      && lat(y + 1) >= FLAT_AREA.south && lat(y) <= FLAT_AREA.north;
+  }
+  function flatTile() {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    const value = CITY_LEVEL + 32768;
+    ctx.fillStyle = `rgb(${Math.floor(value / 256)}, ${value % 256}, 0)`;
+    ctx.fillRect(0, 0, 256, 256);
+    return createImageBitmap(canvas);
+  }
+
   maplibregl.addProtocol('flatcity', async ({ url }, abort) => {
+    if (insideFlatArea(url)) return { data: await flatTile() };
     const response = await fetch(url.replace('flatcity:', 'https:'), { signal: abort.signal });
     if (!response.ok) throw new Error(`Высоты не загрузились: ${response.status}`);
     const image = await createImageBitmap(await response.blob());
@@ -36,7 +57,8 @@
     return { data: await createImageBitmap(canvas) };
   });
   const dem = {
-    type: 'raster-dem', tiles: [DEM], encoding: 'terrarium', tileSize: 256, maxzoom: 13,
+    // tileSize 512 и maxzoom 11: берём рельеф грубее, зато в разы меньше файлов и быстрее открывается
+    type: 'raster-dem', tiles: [DEM], encoding: 'terrarium', tileSize: 512, maxzoom: 11,
     attribution: 'Рельеф: AWS Terrain Tiles',
   };
 
