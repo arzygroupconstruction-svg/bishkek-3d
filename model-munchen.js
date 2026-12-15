@@ -256,6 +256,7 @@ export function buildMunchen() {
     object: root,
     body: group, // без ореола: по нему проверяется нажатие
     setTheme(theme) { themed.forEach((apply) => apply(theme)); },
+    setWalk(on) { aura.visible = !on; },
     // bearing карты в градусах, heading — поворот самого дома
     update(bearing, heading) {
       group.rotation.y = heading * Math.PI / 180;

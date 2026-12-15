@@ -39,6 +39,15 @@
   </nav>
 
   <article class="card" id="card" hidden></article>
+
+  <!-- прогулка: вид от первого лица вокруг здания -->
+  <div class="walk-fade" id="walk-fade"></div>
+  <div class="walk" id="walk" hidden>
+    <div class="walk-look" id="walk-look"></div>
+    <div class="walk-bar"><span><i></i><b id="walk-name"></b>Прогулка</span><button id="walk-exit">Выйти</button></div>
+    <p class="walk-hint" id="walk-hint"></p>
+    <div class="walk-joy" id="walk-joy" aria-label="Джойстик"><i></i></div>
+  </div>
   <div class="status" id="status">Загружаем город…</div>
 
   <script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
@@ -48,6 +57,7 @@
   <script src="map-style.js"></script>
   <script src="lights.js"></script>
   <script src="app.js"></script>
+  <script src="walk.js"></script>
   <script type="module" src="model-layer.js"></script>
 </body>
 </html>

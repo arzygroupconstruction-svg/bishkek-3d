@@ -30,6 +30,7 @@
 
   // центр карты держим в части экрана, не закрытой панелью и карточкой
   function padding() {
+    if (window.walkActive) return { left: 0, right: 0, top: 0, bottom: 0 }; // на прогулке панелей нет
     const phone = window.innerWidth <= 700;
     const open = !$('card').hidden;
     return {
@@ -112,6 +113,7 @@
   const meters = (value) => `${Math.max(10, Math.round(value / 10) * 10)} м`;
 
   function select(o) {
+    if (window.walkActive) return;
     current = o;
     category = null;
     stopRotation();
@@ -130,7 +132,7 @@
       <button class="close" aria-label="Закрыть">×</button>
       <h2>${esc(o.name)}</h2>
       <p class="address">${esc(o.address)}</p>
-      ${o.model ? '<button class="link" data-look>Посмотреть здание</button>' : ''}
+      ${o.model ? '<button class="link" data-look>Посмотреть здание</button><button class="link" data-walk>Погулять вокруг</button>' : ''}
       <h3>Рядом, до ${NEAR_RADIUS} м</h3>
       <ul class="near-list">${rows || '<li class="empty">На открытой карте здесь пока ничего не отмечено.</li>'}</ul>
       ${/^https:/.test(o.gis || '') ? `<a class="link" href="${esc(o.gis)}" target="_blank" rel="noopener">Открыть в 2ГИС</a>` : ''}`;
@@ -145,6 +147,8 @@
       fly({ center: o.coords, zoom: 18.6 + Math.log2(room / 800) - (phone ? 0.2 : 0) - (o.lookOut || 0), pitch: 68, bearing: o.look ?? 62,
         padding: { ...free, top: free.top + Math.round(room * (phone ? 0.55 : 0.24)) }, duration: 2200 });
     };
+    const walk = card.querySelector('[data-walk]');
+    if (walk) walk.onclick = () => { stopRotation(); window.startWalk(o); };
     card.querySelectorAll('[data-category]').forEach((b) => {
       b.onclick = () => {
         category = category === b.dataset.category ? null : b.dataset.category;
@@ -165,6 +169,7 @@
   }
 
   window.selectObject = select; // нажатие по 3D-модели
+  window.ui = { padMap, applyQuiet: () => applyQuiet(), closeCard: () => closeCard(), stopRotation: () => stopRotation() }; // для прогулки (walk.js)
 
   function closeCard() {
     $('card').hidden = true;
@@ -214,7 +219,7 @@
     window.makeStyle(theme).layers
       .filter((l) => l.type === 'symbol' && map.getLayer(l.id))
       // пока открыт объект, заведения показывает список «Рядом» — не дублируем их
-      .forEach((l) => map.setLayoutProperty(l.id, 'visibility', quiet || (current && l.id === 'poi') ? 'none' : 'visible'));
+      .forEach((l) => map.setLayoutProperty(l.id, 'visibility', quiet || window.walkActive || (current && l.id === 'poi') ? 'none' : 'visible'));
   }
   $('labels').onclick = () => {
     quiet = !quiet;

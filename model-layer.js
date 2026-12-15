@@ -48,9 +48,21 @@ function layerFor(map, o) {
     return ray.intersectObject(model.body).length > 0;
   };
 
+  // прогулка: упирается ли шаг в стену, забор или дерево (два луча — у земли и на уровне груди)
+  const walker = new THREE.Raycaster();
+  const probe = (x, north, dx, dNorth, far) => {
+    const dir = new THREE.Vector3(dx, 0, -dNorth).normalize();
+    walker.far = far;
+    return [0.35, 1.3].some((h) => {
+      walker.set(new THREE.Vector3(x, h, -north), dir);
+      return walker.intersectObject(model.body, true).length > 0;
+    });
+  };
+
   return {
     model,
     hit,
+    probe,
     layer: {
       id: `model-${o.model}`, type: 'custom', renderingMode: '3d',
       onAdd(_, gl) {
@@ -91,7 +103,15 @@ window.whenMapLoaded.then(() => {
     map.setFilter('buildings', ['>', ['distance', site], 0]);
   }
 
+  window.siteRing = footprint;
+  window.walkProbe = (o, x, north, dx, dNorth, far) => {
+    const i = objects.indexOf(o);
+    return i >= 0 && added[i].probe(x, north, dx, dNorth, far);
+  };
+  window.setModelsWalk = (on) => added.forEach(({ model }) => model.setWalk && model.setWalk(on));
+
   map.on('click', (e) => {
+    if (window.walkActive) return;
     const i = added.findIndex((entry) => entry.hit(e.point));
     if (i >= 0) window.selectObject(objects[i]);
   });

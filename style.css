@@ -135,6 +135,32 @@ svg.icon { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-w
 .maplibregl-ctrl.maplibregl-ctrl-attrib a { color: inherit; }
 :root:not([data-theme="day"]) .maplibregl-ctrl-attrib-button { filter: invert(1); }
 
+/* ---------- прогулка ---------- */
+.walk-fade { position: fixed; inset: 0; z-index: 6; background: var(--page); opacity: 0; pointer-events: none; transition: opacity .28s ease; }
+.walk-fade.on { opacity: 1; pointer-events: auto; }
+.walk { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+.walk-look { position: absolute; inset: 0; pointer-events: auto; touch-action: none; cursor: grab; }
+.walk-look.drag { cursor: grabbing; }
+.walk-bar, .walk-hint, .walk-joy {
+  position: fixed; z-index: 3; pointer-events: auto;
+  background: linear-gradient(155deg, var(--glass-shine), transparent 45%), var(--glass);
+  -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%);
+  box-shadow: var(--shadow), inset 0 1px 12px var(--rim-soft);
+}
+.walk-bar { top: 16px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 16px; border-radius: 999px; white-space: nowrap; }
+.walk-bar span { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.walk-bar span i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.walk-bar b { color: var(--text); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; font-size: 12px; margin-right: 2px; }
+.walk-bar button { height: 34px; padding: 0 16px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--thumb); box-shadow: 0 1px 6px rgba(0, 0, 0, .16); }
+.walk-hint { left: 50%; bottom: 40px; transform: translate(-50%, 8px); max-width: calc(100% - 32px); padding: 10px 20px; border-radius: 999px; font-size: 13px; color: var(--muted); text-align: center; opacity: 0; transition: opacity .6s, transform .6s; pointer-events: none; margin: 0; }
+.walk-hint.show { opacity: 1; transform: translate(-50%, 0); }
+.walk-joy { left: 24px; bottom: 40px; width: 124px; height: 124px; border-radius: 50%; touch-action: none; display: grid; place-items: center; }
+.walk-joy i { width: 52px; height: 52px; border-radius: 50%; background: var(--thumb); box-shadow: 0 2px 10px rgba(0, 0, 0, .25); }
+/* на прогулке остаются только переключатель дня/ночи и выход */
+body.walking .panel, body.walking .card, body.walking .views, body.walking .marker,
+body.walking .maplibregl-ctrl-top-right, body.walking #labels, body.walking .theme hr { display: none; }
+body.walking .theme { right: 16px; }
+
 /* ---------- телефон ---------- */
 @media (max-width: 700px) {
   .panel { top: auto; bottom: 8px; left: 8px; width: calc(100% - 16px); max-height: 34%; padding: 10px; border-radius: 28px; }
@@ -148,6 +174,10 @@ svg.icon { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-w
   .maplibregl-ctrl-top-right { display: none; }
   .maplibregl-ctrl-bottom-right { top: 60px; bottom: auto; }
   .status { top: 64px; }
+  .walk-bar { left: 8px; top: 10px; transform: none; padding-left: 14px; }
+  body.walking .theme { top: 10px; right: 8px; }
+  .walk-joy { left: 16px; bottom: 28px; }
+  .walk-hint { bottom: 170px; }
 }
 
 /* если в системе отключена прозрачность — плотный фон вместо стекла */

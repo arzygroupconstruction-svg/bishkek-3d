@@ -153,6 +153,7 @@ export function createKit(COLORS) {
       object: root,
       body: group, // без ореола: по нему проверяется нажатие
       setTheme(theme) { themed.forEach((apply) => apply(theme)); },
+      setWalk(on) { aura.visible = !on; }, // на прогулке ореол за домом не нужен
       // bearing карты в градусах, heading — поворот самого дома
       update(bearing, heading) {
         const b = bearing * Math.PI / 180;
