@@ -1,7 +1,7 @@
 // 3D-модель дома München по рендерам и генплану: три секции, цоколь, рамы и подсветка.
 // Координаты модели в метрах: x на восток, y вверх, z на юг. Главный фасад смотрит на запад.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
-import { seeded, sheet, glowTexture } from './model-kit.js';
+import { seeded, sheet } from './model-kit.js';
 
 const W = 21.5;          // ширина дома (запад — восток)
 const L = 48.5;          // длина вдоль улицы Абдрахманова
@@ -76,7 +76,6 @@ function endFace(theme, south) {
     if (south) [2, 5, 8].forEach((floor) => rect(0, PLINTH + floor * FLOOR - 0.15, W, 0.3, c.frame));
     const logo = night ? (south ? c.sign : '#5a4020') : (south ? c.frame : c.sign);
     text('ARZY', south ? 2.9 : W - 2.9, top - 1.6, 1.5, logo);
-    text('GROUP CONSTRUCTION', south ? 2.9 : W - 2.9, top - 2.75, 0.34, logo);
   });
 }
 
@@ -289,28 +288,11 @@ export function buildMunchen() {
   line(0, L + 0.8, 49.5, W + 1.6, 0.1, 0.1);
   line(0, -0.05, 50.5, W + 1, 0.1, 0.1);
 
-  // ореол позади дома: плоскость всегда повёрнута к камере
-  const halo = basic({ map: glowTexture(), transparent: true, depthWrite: false, side: THREE.DoubleSide });
-  const aura = new THREE.Mesh(new THREE.PlaneGeometry(105, 125), halo);
-  aura.position.set(0, 24, 0);
-  themed.push((theme) => {
-    halo.blending = theme === 'night' ? THREE.AdditiveBlending : THREE.NormalBlending;
-    halo.opacity = theme === 'night' ? 0.5 : 0.3;
-    halo.needsUpdate = true;
-  });
-
-  const root = new THREE.Group();
-  root.add(group, aura);
-
   return {
-    object: root,
-    body: group, // без ореола: по нему проверяется нажатие
+    object: group,
+    body: group,
     setTheme(theme) { themed.forEach((apply) => apply(theme)); },
-    setWalk(on) { aura.visible = !on; },
-    // bearing карты в градусах, heading — поворот самого дома
-    update(bearing, heading) {
-      group.rotation.y = heading * Math.PI / 180;
-      aura.rotation.y = -bearing * Math.PI / 180;
-    },
+    // heading — поворот дома в градусах
+    update(heading) { group.rotation.y = heading * Math.PI / 180; },
   };
 }

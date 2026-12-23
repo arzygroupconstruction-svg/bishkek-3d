@@ -89,7 +89,6 @@ function sideFacade(theme, mirrored) {
       window(u, 0.9, 1.2, 1.9);
     });
     text('ARZY', at(D - 2.9), 41.7, 1.35, c.brand);
-    text('GROUP ARCHITECTS', at(D - 2.9), 40.75, 0.33, c.brand);
   });
 }
 
@@ -208,5 +207,5 @@ export function buildOptimum() {
     trees: [[-21, 6]],
   });
 
-  return finish({ width: 108, height: 112, lift: 21, back: 36 });
+  return finish();
 }

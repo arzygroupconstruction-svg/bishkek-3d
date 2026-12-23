@@ -3,23 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>ARZY Group · Бишкек 3D</title>
+  <title>Проекты ARZY Group</title>
   <meta name="description" content="3D-карта Бишкека: объекты ARZY Group и что есть рядом с ними">
-  <meta property="og:title" content="ARZY Group · Бишкек 3D">
+  <meta property="og:title" content="Проекты ARZY Group">
   <meta property="og:description" content="3D-карта Бишкека: объекты ARZY Group и что есть рядом с ними">
   <meta property="og:type" content="website">
   <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
   <link rel="preconnect" href="https://s3.amazonaws.com" crossorigin>
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=a4ac0a8d">
 </head>
 <body>
   <div id="map"></div>
 
   <aside class="panel">
     <header>
-      <h1>Бишкек <span>3D</span></h1>
-      <p>Объекты <b>ARZY Group</b></p>
+      <!-- этот же контур рисуют вывески на домах (model-kit.js) -->
+      <svg id="logo" viewBox="0 0 614.4 224.03" aria-hidden="true"><path d="M230.39,99.56v74.5h-37.75V0h68.38c0.43,0,0.79,0,1.22,0.03c35.07,0.51,63.68,27.26,63.68,59.64 c0,26.02-14.7,45.64-39.52,53.06l33.43,39.13l77.69-114.09h-66.07V0h138.36l-0.02,0.03h3.02l55.55,63.54l41.06-63.54h44.98 L501.9,174.05h-44.98l50.1-77.51l-58.36-66.78l-72.42,106.41h68.85v37.77l-155.58,0.1L230.39,99.56z M261.02,81.54 c14.96,0,27.13-9.81,27.13-21.87c0-12.07-12.17-21.9-27.13-21.9h-30.61v43.77H261.02z M131.83,174.06 131.83,117.36 90.89,117.36 47.54,174.06 0,174.06 72.22,79.59 131.83,79.59 131.83,0.02 169.6,0.02 169.6,174.06z M568.55,158.08c0-2.45-2.15-3.54-4.74-3.54h-4.27v10.8h1.59v-3.63h2.68c0.21,0,0.39,0,0.6-0.02 l1.89,3.65h1.93l-2.13-3.99C567.56,160.87,568.55,159.81,568.55,158.08z M563.82,160.14h-2.68v-4.03h2.68 c2.06,0,3.15,0.45,3.15,1.97C566.96,159.71,565.88,160.14,563.82,160.14z M563.54,150.82c-5,0-9.06,4.06-9.06,9.06c0,4.42,3.18,8.13,7.36,8.91c0.56,0.11,1.12,0.17,1.7,0.17 s1.14-0.06,1.7-0.17c4.19-0.79,7.38-4.49,7.38-8.91C572.62,154.88,568.53,150.82,563.54,150.82z M563.54,167.93 c-4.44,0-8.05-3.61-8.05-8.05s3.61-8.05,8.05-8.05s8.05,3.61,8.05,8.05S567.97,167.93,563.54,167.93z M217.39,203.91h-18.75v15.39h18.75v-5.24h-9.79v-4.38h15.68v8.51c0,2.26-0.44,3.79-1.32,4.61 c-0.88,0.82-2.58,1.22-5.08,1.22h-17.84c-2.5,0-4.2-0.41-5.08-1.22c-0.88-0.82-1.32-2.35-1.32-4.61v-13 c0-2.24,0.44-3.76,1.32-4.58c0.88-0.82,2.57-1.22,5.08-1.22h17.84c2.48,0,4.17,0.4,5.06,1.2c0.89,0.8,1.34,2.24,1.34,4.32v0.65 l-5.89,1V203.91z M291.82,224.03v-24.64h22.19c2.03,0,3.5,0.38,4.41,1.12c0.91,0.75,1.37,1.97,1.37,3.66v5.8 c0,1.67-0.46,2.87-1.37,3.61c-0.91,0.74-2.38,1.11-4.41,1.11h-3.39l11.72,9.33h-8.62l-10.33-9.33h-5.66v9.33H291.82z M311.46,203.63h-13.71v6.83h13.71c1.04,0,1.76-0.15,2.15-0.45c0.39-0.3,0.58-0.82,0.58-1.54v-2.85c0-0.72-0.2-1.23-0.58-1.54 C313.22,203.78,312.5,203.63,311.46,203.63z M387.37,205.19c0-2.24,0.44-3.76,1.31-4.58s2.57-1.22,5.09-1.22h19.06c2.54,0,4.24,0.41,5.11,1.22 s1.29,2.34,1.29,4.58v13c0,2.26-0.44,3.79-1.32,4.61c-0.88,0.82-2.57,1.22-5.08,1.22h-19.06c-2.52,0-4.22-0.41-5.09-1.22 s-1.31-2.35-1.31-4.61V205.19z M393.37,219.31h19.86v-15.39h-19.86V219.31z M493.87,199.39v20.03h17.16v-20.03h6.06v18.81c0,2.24-0.45,3.77-1.35,4.6c-0.9,0.82-2.61,1.24-5.14,1.24 h-16.3c-2.5,0-4.2-0.41-5.08-1.22c-0.88-0.82-1.32-2.35-1.32-4.61v-18.81H493.87z M586.31,224.03v-24.64h22.19c2.05,0,3.52,0.38,4.42,1.12c0.9,0.75,1.35,1.97,1.35,3.66v5.46 c0,1.69-0.46,2.91-1.37,3.66c-0.91,0.75-2.38,1.12-4.41,1.12h-16.28v9.62H586.31z M605.94,203.63h-13.71v6.54h13.71 c1.04,0,1.76-0.15,2.15-0.45c0.39-0.3,0.58-0.82,0.58-1.54v-2.56c0-0.72-0.2-1.23-0.58-1.54 C607.7,203.78,606.98,203.63,605.94,203.63z"/></svg>
+      <h1>Проекты ARZY Group</h1>
     </header>
     <ul id="list"></ul>
   </aside>
@@ -81,16 +82,20 @@
   </div>
   <div class="status" id="status">Загружаем город…</div>
 
+  <script type="importmap">{"imports": {"./model-alaarcha.js": "./model-alaarcha.js?v=a4ac0a8d", "./model-california.js": "./model-california.js?v=a4ac0a8d", "./model-chicago.js": "./model-chicago.js?v=a4ac0a8d", "./model-downtown.js": "./model-downtown.js?v=a4ac0a8d", "./model-grey.js": "./model-grey.js?v=a4ac0a8d", "./model-kit.js": "./model-kit.js?v=a4ac0a8d", "./model-medina.js": "./model-medina.js?v=a4ac0a8d", "./model-metropole.js": "./model-metropole.js?v=a4ac0a8d", "./model-mono.js": "./model-mono.js?v=a4ac0a8d", "./model-munchen.js": "./model-munchen.js?v=a4ac0a8d", "./model-neon.js": "./model-neon.js?v=a4ac0a8d", "./model-onis.js": "./model-onis.js?v=a4ac0a8d", "./model-optimum.js": "./model-optimum.js?v=a4ac0a8d", "./model-redtown.js": "./model-redtown.js?v=a4ac0a8d", "./three-map.js": "./three-map.js?v=a4ac0a8d"}}</script>
   <script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
-  <script src="objects.js"></script>
-  <script src="nearby.js"></script>
-  <script src="near-layer.js"></script>
-  <script src="map-style.js"></script>
-  <script src="lights.js"></script>
-  <script src="app.js"></script>
-  <script src="walk.js"></script>
-  <script type="module" src="model-layer.js"></script>
-  <script type="module" src="city.js"></script>
-  <script type="module" src="show.js"></script>
+  <script src="objects.js?v=a4ac0a8d"></script>
+  <script src="nearby.js?v=a4ac0a8d"></script>
+  <script src="near-layer.js?v=a4ac0a8d"></script>
+  <script src="plan-roads.js?v=a4ac0a8d"></script>
+  <script src="plan-quarter.js?v=a4ac0a8d"></script>
+  <script src="map-style.js?v=a4ac0a8d"></script>
+  <script src="lights.js?v=a4ac0a8d"></script>
+  <script src="app.js?v=a4ac0a8d"></script>
+  <script src="walk.js?v=a4ac0a8d"></script>
+  <script type="module" src="model-layer.js?v=a4ac0a8d"></script>
+  <script type="module" src="city.js?v=a4ac0a8d"></script>
+  <script type="module" src="silhouettes.js?v=a4ac0a8d"></script>
+  <script type="module" src="show.js?v=a4ac0a8d"></script>
 </body>
 </html>

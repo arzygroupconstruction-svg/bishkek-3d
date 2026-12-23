@@ -5,9 +5,9 @@
   // цвета частей здания; warm* — горящие ночью окна, dark — тёмные
   const PALETTES = {
     night: { body: '#4a4340', lobby: '#ffcf8a', warm1: '#ffd596', warm2: '#ffc677', warm3: '#ffe7c2',
-      dark: '#39404f', far: '#ffc677', spill: '#ffb25c', spillWide: 0.4, spillNear: 0.75 },
+      dark: '#39404f', far: '#ffc677' },
     day: { body: '#c98f58', lobby: '#7d6654', warm1: '#5d6b7c', warm2: '#677689', warm3: '#55616f',
-      dark: '#4b5664', far: '#c07c40', spill: '#c07c40', spillWide: 0.18, spillNear: 0.38 },
+      dark: '#4b5664', far: '#c07c40' },
   };
   const byKind = (p) => ['match', ['get', 'kind'],
     'lobby', p.lobby, 'warm1', p.warm1, 'warm2', p.warm2, 'warm3', p.warm3, 'dark', p.dark, p.body];
@@ -40,10 +40,7 @@
       geometry: { type: 'Polygon', coordinates: ring },
     });
 
-    // grow — у крупных комплексов пятно света шире
-    const grow = o.model ? Math.max(1, Math.max(...o.size) / 48) : 1;
-    out.push({ type: 'Feature', properties: { id: o.id, part: 'spot', grow }, geometry: { type: 'Point', coordinates: o.coords } });
-    if (o.model) return out; // дом рисует своя 3D-модель, здесь нужен только свет на земле
+    if (o.model) return out; // дом рисует своя 3D-модель
     add('body', box(o.coords, -hx, -hy, hx, hy), 0, floors * FLOOR, 'body');
     // первый этаж (вход, витрины)
     add('light', box(o.coords, -hx - 0.3, -hy - 0.3, hx + 0.3, hy + 0.3), 0.4, 2.8, 'lobby');
@@ -76,15 +73,6 @@
     });
 
     const isPart = (part) => ['==', ['get', 'part'], part];
-    // круглое мягкое пятно; радиус задан в метрах и растёт вместе с приближением
-    const spill = (id, meters, opacity) => ({
-      id, type: 'circle', source: 'objects', base: isPart('spot'),
-      paint: {
-        'circle-color': p.spill, 'circle-opacity': opacity, 'circle-blur': 1, 'circle-pitch-alignment': 'map',
-        'circle-radius': ['interpolate', ['exponential', 2], ['zoom'],
-          12, ['*', ['get', 'grow'], meters / 14], 19, ['*', ['get', 'grow'], meters * 9.15]],
-      },
-    });
     const block = (id, part, color, extra) => Object.assign({
       id, type: 'fill-extrusion', source: 'objects', base: isPart(part),
       paint: {
@@ -96,15 +84,13 @@
     }, extra);
 
     const layers = [
-      [spill('spill-wide', 85, p.spillWide), 'buildings'], // свет на земле — под домами
-      [spill('spill-near', 48, p.spillNear), 'buildings'],
       [block('far', 'body', p.far, { maxzoom: NEAR })],
       [block('body', 'body', byKind(p), { minzoom: NEAR })],
       [block('windows', 'light', byKind(p), { minzoom: NEAR })],
     ];
-    const base = new Map(layers.map(([layer, before]) => {
+    const base = new Map(layers.map(([layer]) => {
       const { base: filter, ...spec } = layer;
-      map.addLayer(Object.assign(spec, { filter }), before);
+      map.addLayer(Object.assign(spec, { filter }));
       return [spec.id, filter];
     }));
 
@@ -112,9 +98,6 @@
       ids: ['far', 'body', 'windows'],
       theme(name) {
         const c = PALETTES[name];
-        ['spill-wide', 'spill-near'].forEach((id) => map.setPaintProperty(id, 'circle-color', c.spill));
-        map.setPaintProperty('spill-wide', 'circle-opacity', c.spillWide);
-        map.setPaintProperty('spill-near', 'circle-opacity', c.spillNear);
         map.setPaintProperty('far', 'fill-extrusion-color', c.far);
         ['body', 'windows'].forEach((id) => map.setPaintProperty(id, 'fill-extrusion-color', byKind(c)));
       },

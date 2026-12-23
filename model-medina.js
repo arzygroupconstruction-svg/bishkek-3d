@@ -199,7 +199,7 @@ export function buildMedina() {
     rect(0, 0, width, height, COLORS[theme][bg]);
     lines.forEach(([value, h, size]) => text(value, width / 2, h, size, COLORS[theme].sign));
   }));
-  face(plate('arzy', 3.2, 1.9, 'beige', [['ARZY', 1.2, 1.05], ['GROUP DEVELOPMENT', 0.4, 0.25]]), 3.2, 46.2, 48.1, 8.9, HZ + 0.06, 0, 1);
+  face(plate('arzy', 3.2, 1.9, 'beige', [['ARZY', 1.2, 1.05]]), 3.2, 46.2, 48.1, 8.9, HZ + 0.06, 0, 1);
 
   // участок: плитка, дороги, стоянка, въезд в паркинг
   small('paving', -27, 26.5, 0.02, 0.14, -18, 15.5);
@@ -250,5 +250,5 @@ export function buildMedina() {
     trees: [[-26, -6], [-26, 14]],
   });
 
-  return finish({ width: 130, height: 120, lift: 24, back: 40 });
+  return finish();
 }

@@ -35,8 +35,8 @@ function frontNorth(top) { // западный фасад с надписью AR
     windows: [2.3, 5.5, 8.7, 11.8, 15, 18.2, 22.1, 24.6, 27.4],
     steps: [[1.1, BASE], [1.1, 25.3], [6.4, 25.3], [6.4, 42], [12.8, 42], [12.8, 58.9], [19.1, 58.9], [19.1, top]],
     bays: [[4.1, 9.5, 49.2, 55.8], [13.5, 15.9, 62.4, 69], [0.9, 3.3, 32.4, 35.7], [20.6, 28.8, BASE, 15.2]],
-    logo: { u: 23.6, h: 69.9, title: 'ARZY', note: 'GROUP DEVELOPMENT', size: 1.9 },
-    arches: [22.3, 25.6],
+    logo: { u: 24.65, h: 69.9, title: 'ARZY', size: 1.9 },
+    arches: [], // две арки венца убраны: на них логотип не читался
   };
 }
 
@@ -128,7 +128,7 @@ function paint(theme, spec, floors, seed) {
     if (spec.logo) {
       const { u, h, title, note, size } = spec.logo;
       text(title, u, h, size, c.sign);
-      text(note, u, h - size * 0.72, size * 0.24, c.sign);
+      if (note) text(note, u, h - size * 0.72, size * 0.24, c.sign);
     }
   });
 }
@@ -255,5 +255,5 @@ export function buildMetropole() {
     trees: [[-30, -50], [-12, -50], [29, -12], [34, -30]],
   });
 
-  return finish({ width: 200, height: 175, lift: 34, back: 62 });
+  return finish();
 }

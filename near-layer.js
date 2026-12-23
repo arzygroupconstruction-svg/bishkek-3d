@@ -49,7 +49,7 @@
     map.addLayer({ id: 'near-ring', type: 'line', source: 'near-ring',
       paint: { 'line-color': c.ring, 'line-width': 1.5, 'line-opacity': 0.7, 'line-dasharray': [3, 3] } },
     // круг лежит на земле вместе с дорогами: линия поверх домов заставляла карту перерисовывать землю каждый кадр
-    map.getLayer('spill-wide') ? 'spill-wide' : map.getLayer('buildings') ? 'buildings' : undefined);
+    map.getLayer('buildings') ? 'buildings' : undefined);
     map.addLayer({ id: 'near-dots', type: 'circle', source: 'near',
       paint: { 'circle-radius': 5, 'circle-color': color, 'circle-stroke-width': 1.5, 'circle-stroke-color': c.halo } });
     map.addLayer({ id: 'near-names', type: 'symbol', source: 'near',

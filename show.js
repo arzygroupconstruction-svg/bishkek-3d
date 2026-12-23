@@ -102,17 +102,12 @@ const look = (v) => map.jumpTo({ center: v.center, zoom: v.zoom, pitch: v.pitch,
 
 // ---------- рост города ----------
 // сначала магистрали, потом районные и дворовые улицы, затем дома
-const ROAD_STAGES = [['main', 0], ['mid', 0.9], ['minor', 1.7], ['service', 2.3]];
+const ROAD_STAGES = [['main', 0], ['plan-main', 0.3], ['mid', 0.9], ['plan-mid', 1.1], ['minor', 1.7], ['plan-minor', 1.9], ['service', 2.3]];
 function drawRoads(seconds) {
   ROAD_STAGES.forEach(([id, from]) => ['edge', 'fill'].forEach((kind) => {
     const layer = `road-${id}-${kind}`;
     if (map.getLayer(layer)) map.setPaintProperty(layer, 'line-opacity', clamp((seconds - from) / 0.8, 0, 1));
   }));
-  window.refreshGround();
-}
-// свет на земле вокруг наших домов: пока дома не поднялись, его не должно быть
-function objectLight(on) {
-  ['spill-wide', 'spill-near'].forEach((id) => { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); });
   window.refreshGround();
 }
 async function playGrowth() {
@@ -122,7 +117,6 @@ async function playGrowth() {
   try {
     window.cityLife.setGrowth(0);
     drawRoads(0);
-    objectLight(false);
     look(from);
     caption('Бишкек', 'Готовим город…');
     await untilLoaded(run, 9000);
@@ -141,20 +135,18 @@ async function playGrowth() {
       $('show-number').textContent = shown.toLocaleString('ru-RU');
     });
     if (run.stopped) return;
-    objectLight(true);
     document.body.classList.remove('growing'); // названия наших объектов появляются последними
     caption('ARZY Group', `${window.OBJECTS.length} объектов на карте города`);
     await animate(run, 3.5, (t, s) => look({ ...from, bearing: from.bearing + 26 + s * 1.9 * (1 - t / 2), zoom: from.zoom + 0.25 }));
   } finally {
     window.cityLife.setGrowth(1);
     drawRoads(99);
-    objectLight(true);
     finish('growing');
   }
 }
 
 // ---------- тур ----------
-const ORDER = ['Mono', 'OPTIMUM', 'Munchen', 'Medina', 'METROPOLE', 'CHICAGO', 'ONIS', 'RED TOWN', 'GREY'];
+const ORDER = ['Mono', 'OPTIMUM', 'Munchen', 'Medina', 'METROPOLE', 'CHICAGO', 'DOWNTOWN', 'NEON', 'ONIS', 'CALIFORNIA', 'RED TOWN', 'Ала-Арча', 'GREY'];
 // насколько повернуться от курса a к курсу b кратчайшим путём (курс после облётов бывает больше 360°)
 const turnTo = (a, b) => ((((b - a) % 360) + 540) % 360) - 180;
 // full — подробный тур: летим медленнее и вокруг каждого дома делаем полный круг

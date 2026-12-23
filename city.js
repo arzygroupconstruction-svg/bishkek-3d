@@ -17,7 +17,8 @@ const tileY = (lat) => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI)
 // город, внутри которого дома рисует этот слой; за его пределами остаются обычные дома карты
 const AREA = { x1: Math.floor(tileX(74.5)), x2: Math.floor(tileX(74.72)), y1: Math.floor(tileY(42.93)), y2: Math.floor(tileY(42.8)) };
 const anchorTile = [tileX(ANCHOR[0]), tileY(ANCHOR[1])];
-const TILE_METERS = 40075016.686 * Math.cos(ANCHOR[1] * Math.PI / 180) / N;
+// радиус Земли — как в MapLibre: с другим радиусом дома и машины у окраин съезжают с дорог на несколько метров
+const TILE_METERS = 2 * Math.PI * 6371008.8 * Math.cos(ANCHOR[1] * Math.PI / 180) / N;
 const toMeters = (lng, lat) => [(tileX(lng) - anchorTile[0]) * TILE_METERS, (tileY(lat) - anchorTile[1]) * TILE_METERS]; // x — восток, z — юг
 
 const seeded = (seed) => { let s = seed % 2147483647 || 1; return () => (s = s * 48271 % 2147483647) / 2147483647; };
@@ -57,29 +58,29 @@ const buildingMaterial = new THREE.ShaderMaterial({
     float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
     void main() {
       float seed = vWall.w, h = vWall.z;
-      vec3 tint = seed < 0.45 ? vec3(0.965, 0.965, 0.97) : seed < 0.7 ? vec3(0.95, 0.925, 0.89) : seed < 0.87 ? vec3(0.885, 0.9, 0.925) : vec3(0.90, 0.835, 0.79);
-      vec3 day = tint * vShade;
-      vec3 night = mix(vec3(0.115, 0.145, 0.2), vec3(0.16, 0.2, 0.275), smoothstep(5.0, 45.0, h)) * vShade;
+      // белый макет, как силуэты «Барселоны» (silhouettes.js)
+      vec3 day = vec3(1.0, 1.0, 1.005) * (0.95 + (vShade - 0.83) * 0.6);
+      vec3 night = vec3(0.34, 0.39, 0.49) * vShade;
       vec3 snow = mix(vec3(0.965, 0.975, 0.99), vec3(0.42, 0.48, 0.58), uNight);
       vec3 color;
       if (vWall.y < 0.01) {
-        vec3 roof = mix(day * (h < 7.0 && seed > 0.5 ? vec3(0.86, 0.83, 0.82) : vec3(0.93)), night * 0.85, uNight);
+        vec3 roof = mix(day, night, uNight);
         color = mix(roof, snow, uSnow * 0.93);
       } else {
-        color = mix(day, night, uNight) * mix(0.86, 1.0, smoothstep(0.0, 9.0, vY));
+        color = mix(day, night, uNight) * mix(0.93, 1.0, smoothstep(0.0, 9.0, vY));
         float rows = max(1.0, floor(h / 3.1)), cols = max(1.0, floor(vWall.y / 3.3));
         vec2 cell = vec2(vWall.x / vWall.y * cols, vY / h * rows);
         vec2 id = floor(cell), f = fract(cell), w = fwidth(cell) + 0.0001;
         bool shop = h > 13.0 && id.y < 1.0;       // первые этажи высоких домов — витрины
-        vec4 r = shop ? vec4(0.07, 0.93, 0.12, 0.8) : vec4(0.24, 0.76, 0.3, 0.8);
+        vec4 r = shop ? vec4(0.07, 0.93, 0.12, 0.8) : vec4(0.2, 0.8, 0.22, 0.82);
         float sharp = smoothstep(r.x - w.x, r.x + w.x, f.x) * (1.0 - smoothstep(r.y - w.x, r.y + w.x, f.x))
                     * smoothstep(r.z - w.y, r.z + w.y, f.y) * (1.0 - smoothstep(r.w - w.y, r.w + w.y, f.y));
         float blur = smoothstep(0.35, 0.9, max(w.x, w.y)); // издалека вместо ряби — ровный тон
-        float win = mix(sharp, 0.27, blur) * step(1.9, vWall.y);
+        float win = mix(sharp, 0.36, blur) * step(1.9, vWall.y);
         float rnd = hash(id + seed * 917.0 + floor(vWall.y * 3.0));
         float share = shop ? 0.7 : h > 8.0 ? 0.4 : 0.3;
         float lit = mix(step(rnd, share * uNight), share * 0.75 * uNight, blur);
-        vec3 glass = mix(vec3(0.60, 0.68, 0.76) * mix(0.9, 1.08, rnd), vec3(0.07, 0.09, 0.14), uNight);
+        vec3 glass = mix(day * 0.86, vec3(0.13, 0.16, 0.23), uNight);
         vec3 lamp = rnd * 7.0 - floor(rnd * 7.0) < 0.72 ? vec3(0.98, 0.76, 0.45) : vec3(0.86, 0.88, 0.95);
         color = mix(color, mix(glass, lamp * (shop ? 0.92 : 0.8), lit), win);
         color = mix(color, snow, uSnow * smoothstep(h - 0.45, h - 0.3, vY)); // снежная шапка по краю крыши
@@ -219,6 +220,17 @@ const materials = {
 // ---------- разбор данных карты ----------
 const ROAD = { trunk: 24, primary: 24, motorway: 24, secondary: 16, tertiary: 16, minor: 9 }; // ширины как в map-style.js
 
+const PLAN_ROAD = { avenue: ['secondary', 11], ring: ['secondary', 11], mid: ['tertiary', 14], minor: ['minor', 8] };
+// дома по плану застройки (plan-quarter.js): высота и контуры в метрах
+const planHouses = window.PLAN_HOUSES.map(([h, ...rings]) => {
+  const flat = rings.map((r) => r.map(([lng, lat]) => toMeters(lng, lat)));
+  return { h, flat, x: flat[0].reduce((s, p) => s + p[0], 0) / flat[0].length, z: flat[0].reduce((s, p) => s + p[1], 0) / flat[0].length };
+});
+// силуэты соседнего проекта рисует silhouettes.js; здесь — только их место на земле
+const silhouettes = window.PLAN_SILHOUETTES.map((s) => ({ h: s[5], ring: window.silhouetteRing(s).map(([lng, lat]) => toMeters(lng, lat)) }));
+const planGround = window.PLAN_GROUND.map(([kind, ring]) => ({ kind, ring: ring.map(([lng, lat]) => toMeters(lng, lat)) }));
+const planZone = window.PLAN_ZONE.map(([lng, lat]) => toMeters(lng, lat));
+
 function clipRing(ring) {
   for (const [axis, limit, sign] of [[0, 0, 1], [0, EXTENT, -1], [1, 0, 1], [1, EXTENT, -1]]) {
     const out = [];
@@ -281,6 +293,39 @@ function readTile(buffer, tx, ty) {
   // дома
   const pos = [], wall = [], more = [], index = [];
   const grid = new Map(); // сетка 32 м: где стоят дома, чтобы деревья не росли сквозь стены
+  // house — контуры в единицах куска карты, flat — те же контуры в метрах
+  const addHouse = (house, flat, h, planned) => {
+    const xs = flat[0].map((p) => p[0]), zs = flat[0].map((p) => p[1]);
+    const box = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
+    const cx = (box[0] + box[2]) / 2, cz = (box[1] + box[3]) / 2;
+    if (siteRings.some((s) => insideRing(cx, cz, s) || flat[0].some(([x, z]) => insideRing(x, z, s)))) return;
+    if (!planned && (planHouses.some((p) => insideRing(cx, cz, p.flat[0])) || silhouettes.some((p) => insideRing(cx, cz, p.ring)))) return; // на этом месте дом по плану
+    for (let gx = Math.floor(box[0] / 32); gx <= Math.floor(box[2] / 32); gx++) for (let gz = Math.floor(box[1] / 32); gz <= Math.floor(box[3] / 32); gz++) {
+      const key = `${gx},${gz}`; grid.has(key) ? grid.get(key).push(box) : grid.set(key, [box]);
+    }
+    if (h > 11) out.houses.push([...box, h]);
+    const seed = rnd(), delay = delayOf(cx, cz, h, rnd());
+    out.delays.push(delay);
+    flat.forEach((ring, r) => {
+      const src = house[r];
+      ring.forEach(([x1, z1], i) => {
+        const j = (i + 1) % ring.length, [x2, z2] = ring[j], length = Math.hypot(x2 - x1, z2 - z1);
+        if (length < 0.05) return;
+        // по границе куска карты стены нет: дом продолжается в соседнем куске
+        if ([0, 1].some((axis) => src[i][axis] === src[j][axis] && (src[i][axis] === 0 || src[i][axis] === EXTENT))) return;
+        const nx = (z2 - z1) / length, nz = -(x2 - x1) / length;
+        const shade = 0.83 + 0.11 * nx + 0.06 * nz, first = pos.length / 3;
+        pos.push(x1, 0, z1, x2, 0, z2, x2, 1, z2, x1, 1, z1);
+        [0, length, length, 0].forEach((u) => { wall.push(u, length, h, seed); more.push(delay, shade); });
+        index.push(first, first + 1, first + 2, first, first + 2, first + 3);
+      });
+    });
+    const contour = flat.map((r) => r.map(([x, z]) => new THREE.Vector2(x - cx, z - cz)));
+    const first = pos.length / 3;
+    flat.flat().forEach(([x, z]) => { pos.push(x, 1, z); wall.push(0, 0, h, seed); more.push(delay, 1); });
+    THREE.ShapeUtils.triangulateShape(contour[0], contour.slice(1)).forEach((t) => index.push(first + t[0], first + t[1], first + t[2]));
+    if (h >= 36) out.glow.push([cx, h + 1.5, cz, 1]);
+  };
   each('building', (f) => {
     if (f.properties.hide_3d) return;
     const h = Math.max(3, Number(f.properties.render_height) || 5);
@@ -291,38 +336,12 @@ function readTile(buffer, tx, ty) {
       if (!ring || Math.abs(area(ring)) * k * k < 6) return;
       if (outer) houses.push([ring]); else if (houses.length) houses[houses.length - 1].push(ring);
     });
-    houses.forEach((house) => {
-      const flat = house.map((r) => r.map(meters));
-      const xs = flat[0].map((p) => p[0]), zs = flat[0].map((p) => p[1]);
-      const box = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
-      const cx = (box[0] + box[2]) / 2, cz = (box[1] + box[3]) / 2;
-      if (siteRings.some((s) => insideRing(cx, cz, s) || flat[0].some(([x, z]) => insideRing(x, z, s)))) return;
-      for (let gx = Math.floor(box[0] / 32); gx <= Math.floor(box[2] / 32); gx++) for (let gz = Math.floor(box[1] / 32); gz <= Math.floor(box[3] / 32); gz++) {
-        const key = `${gx},${gz}`; grid.has(key) ? grid.get(key).push(box) : grid.set(key, [box]);
-      }
-      if (h > 11) out.houses.push([...box, h]);
-      const seed = rnd(), delay = delayOf(cx, cz, h, rnd());
-      out.delays.push(delay);
-      flat.forEach((ring, r) => {
-        const src = house[r];
-        ring.forEach(([x1, z1], i) => {
-          const j = (i + 1) % ring.length, [x2, z2] = ring[j], length = Math.hypot(x2 - x1, z2 - z1);
-          if (length < 0.05) return;
-          // по границе куска карты стены нет: дом продолжается в соседнем куске
-          if ([0, 1].some((axis) => src[i][axis] === src[j][axis] && (src[i][axis] === 0 || src[i][axis] === EXTENT))) return;
-          const nx = (z2 - z1) / length, nz = -(x2 - x1) / length;
-          const shade = 0.83 + 0.11 * nx + 0.06 * nz, first = pos.length / 3;
-          pos.push(x1, 0, z1, x2, 0, z2, x2, 1, z2, x1, 1, z1);
-          [0, length, length, 0].forEach((u) => { wall.push(u, length, h, seed); more.push(delay, shade); });
-          index.push(first, first + 1, first + 2, first, first + 2, first + 3);
-        });
-      });
-      const contour = flat.map((r) => r.map(([x, z]) => new THREE.Vector2(x - cx, z - cz)));
-      const first = pos.length / 3;
-      flat.flat().forEach(([x, z]) => { pos.push(x, 1, z); wall.push(0, 0, h, seed); more.push(delay, 1); });
-      THREE.ShapeUtils.triangulateShape(contour[0], contour.slice(1)).forEach((t) => index.push(first + t[0], first + t[1], first + t[2]));
-      if (h >= 36) out.glow.push([cx, h + 1.5, cz, 1]);
-    });
+    houses.forEach((house) => addHouse(house, house.map((r) => r.map(meters)), h));
+  });
+  // дом по плану рисуем целиком в том куске карты, где его середина
+  planHouses.forEach((p) => {
+    if (Math.floor(p.x / TILE_METERS + anchorTile[0]) !== tx || Math.floor(p.z / TILE_METERS + anchorTile[1]) !== ty) return;
+    addHouse(p.flat.map((r) => r.map(([x, z]) => [(x - ox) / k, (z - oz) / k])), p.flat, p.h, true);
   });
   const blocked = (x, z, gap) => (grid.get(`${Math.floor(x / 32)},${Math.floor(z / 32)}`) || [])
     .some((b) => x > b[0] - gap && x < b[2] + gap && z > b[1] - gap && z < b[3] + gap) || siteRings.some((s) => insideRing(x, z, s));
@@ -335,9 +354,20 @@ function readTile(buffer, tx, ty) {
     f.loadGeometry().forEach((l) => clipLine(l.map((p) => [p.x, p.y])).forEach((piece) => {
       let points = piece.map(meters);
       if (oneway === -1) points = points.reverse();
+      if (!ROAD[kind] && points.every(([x, z]) => insideRing(x, z, planZone))) return; // тропа на месте будущего квартала
       const e = edge(points, ROAD[kind] || 3, !!Number(oneway || 0), kind);
       if (e.length > 6) (ROAD[kind] ? out.roads : out.paths).push(e);
     }));
+  });
+
+  // будущие улицы района GREY: по ним тоже ездят машины и ходят люди
+  window.PLAN_ROADS.forEach(([kind, oneway, line]) => {
+    if (!PLAN_ROAD[kind]) return;
+    const [name, width] = PLAN_ROAD[kind];
+    clipLine(line.map(([lng, lat]) => { const [x, z] = toMeters(lng, lat); return [(x - ox) / k, (z - oz) / k]; })).forEach((piece) => {
+      const e = edge(piece.map(meters), width, !!oneway, name);
+      if (e.length > 2) out.roads.push(e);
+    });
   });
 
   // деревья и фонари вдоль улиц
@@ -374,6 +404,15 @@ function readTile(buffer, tx, ty) {
   collect('landuse', (p) => (p.class === 'cemetery' ? 0.35 : p.class === 'park' ? 0.8 : 0), green);
   collect('landuse', (p) => (['pitch', 'playground', 'stadium', 'track'].includes(p.class) ? 1 : 0), bare); // на спортплощадках деревьев нет
   collect('water', () => 1, bare);
+  const addGround = (points, share, list) => {
+    let ring = clipRing(points.map(([x, z]) => [(x - ox) / k, (z - oz) / k]));
+    if (!ring) return;
+    if (area(ring) < 0) ring = ring.reverse();
+    const r = ring.map(meters), xs = r.map((p) => p[0]), zs = r.map((p) => p[1]);
+    list.push({ r, share, size: area(ring) * k * k, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] });
+  };
+  planGround.forEach(({ kind, ring }) => addGround(ring, 0.75, kind === 'green' ? green : bare));
+  silhouettes.forEach((p) => addGround(p.ring, 1, bare));
   if (green.length) {
     // дорожки и улицы внутри зелёных зон остаются свободными: отмечаем их на сетке 3 м
     const cell = (x, z) => Math.floor(x / 3) * 100003 + Math.floor(z / 3), busy = new Set();
@@ -769,27 +808,14 @@ window.setBuildingFilter = () => {
   map.setFilter('buildings', parts.length ? ['all', ...parts] : null);
 };
 
-// мягкое ночное зарево над застройкой: видно издалека, вблизи гаснет
-function addCityGlow(map) {
-  const spots = [[74.604, 42.872, 1, 1], [74.585, 42.835, 0.7, 0.7], [74.635, 42.865, 0.65, 0.65], [74.56, 42.872, 0.65, 0.6], [74.61, 42.895, 0.6, 0.55]];
-  map.addSource('city-glow', { type: 'geojson', data: { type: 'FeatureCollection', features: spots.map(([lng, lat, size, power]) => ({
-    type: 'Feature', properties: { size, power }, geometry: { type: 'Point', coordinates: [lng, lat] } })) } });
-  const opacity = () => {
-    const k = document.documentElement.dataset.theme === 'day' ? 0 : 0.34;
-    return ['interpolate', ['linear'], ['zoom'], 9, ['*', ['get', 'power'], k * 0.8], 12.2, ['*', ['get', 'power'], k], 13.8, 0];
-  };
-  map.addLayer({ id: 'city-glow', type: 'circle', source: 'city-glow', maxzoom: 15, paint: {
-    'circle-color': '#ffb765', 'circle-blur': 1, 'circle-pitch-alignment': 'map', 'circle-opacity': opacity(), 'circle-opacity-transition': { duration: 2200 },
-    'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 9, ['*', ['get', 'size'], 42], 15, ['*', ['get', 'size'], 42 * 64]],
-  } }, 'buildings');
-  new MutationObserver(() => map.setPaintProperty('city-glow', 'circle-opacity', opacity()))
-    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-}
-
 // облёт дома: под каким наклоном смотреть с этой стороны, чтобы соседи его не закрывали
+const silhouetteBoxes = silhouettes.map(({ h, ring }) => {
+  const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
+  return [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs), h];
+});
 function clearPitch(o, bearing) {
   const [ox, oz] = toMeters(...o.coords), aim = (o.height || 40) * 0.3, REACH = 190, near = [];
-  tiles.forEach(({ data }) => data.houses.forEach((b) => {
+  [silhouetteBoxes, ...[...tiles.values()].map(({ data }) => data.houses)].forEach((group) => group.forEach((b) => {
     if (b[4] > aim && b[0] < ox + REACH && b[2] > ox - REACH && b[1] < oz + REACH && b[3] > oz - REACH) near.push(b);
   }));
   let need = 0;
@@ -828,7 +854,6 @@ window.whenMapLoaded.then(async () => {
   const source = map.getSource('omt');
   tileUrl = (source.tiles && source.tiles[0]) || (await (await fetch('https://tiles.openfreemap.org/planet')).json()).tiles[0];
   map.addLayer(layer, 'house-numbers');
-  addCityGlow(map);
   map.on('move', () => pickTiles());
   pickTiles(true);
 }).catch((e) => console.warn('Живой город не загрузился:', e.message)); // обычные дома карты остаются на месте

@@ -77,7 +77,10 @@
     const lng0 = o.coords[0], lat0 = o.coords[1], kx = kxAt(lat0);
     const hidden = window.OBJECTS.filter((p) => p.model).map((p) => window.siteRing(p, 6)); // участки с моделями
     const list = [];
-    for (const f of map().querySourceFeatures('omt', { sourceLayer: 'building' })) {
+    // дома по плану застройки и силуэты соседнего проекта
+    const planned = [...window.PLAN_HOUSES.map(([, ring]) => ring), ...window.PLAN_SILHOUETTES.map(window.silhouetteRing)]
+      .map((ring) => ({ geometry: { type: 'Polygon', coordinates: [ring] } }));
+    for (const f of [...map().querySourceFeatures('omt', { sourceLayer: 'building' }), ...planned]) {
       const g = f.geometry;
       const polygons = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
       for (const p of polygons) {
@@ -253,7 +256,6 @@
     const at = spawn();
     x = at.x; y = at.y; yaw = at.yaw; pitch = 97;
 
-    window.setModelsWalk(true);
     // у земли видно больше кусков карты, чем помещается в запас готовых картинок (30), — на компьютере увеличиваем его
     const ready = m.painter && m.painter.renderToTexture && m.painter.renderToTexture.pool;
     if (!touch && ready && ready._size < 44) ready._size = 44;
@@ -286,7 +288,6 @@
 
     document.body.classList.remove('walking');
     $('walk').hidden = true;
-    window.setModelsWalk(false);
     m.stop();
     m.dragPan.enable(); m.dragRotate.enable(); m.scrollZoom.enable(); m.keyboard.enable();
     m.doubleClickZoom.enable(); m.touchZoomRotate.enable(); m.boxZoom.enable();

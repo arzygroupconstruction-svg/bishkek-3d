@@ -1,7 +1,9 @@
-// Общие инструменты 3D-моделей: холсты фасадов, свечение, повторяемая «случайность».
+// Общие инструменты 3D-моделей: холсты фасадов, повторяемая «случайность».
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
 
 export const PX = 20; // точек текстуры на метр
+
+const LOGO = new Path2D(document.querySelector('#logo path').getAttribute('d'));
 
 export function seeded(seed) {
   let s = seed % 2147483647 || 1;
@@ -20,6 +22,13 @@ export function sheet(width, bottom, top, draw) {
   };
   const text = (value, u, h, size, color, align = 'center') => {
     ctx.fillStyle = color;
+    if (value === 'ARZY') { // вместо букв — логотип целиком, вместе со строкой GROUP
+      const k = size * PX / 224;
+      ctx.setTransform(k, 0, 0, k, u * PX - 307.2 * k, (top - h - size * 0.39) * PX);
+      ctx.fill(LOGO);
+      ctx.resetTransform();
+      return;
+    }
     ctx.font = `700 ${size * PX}px "Helvetica Neue", Arial, sans-serif`;
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
@@ -50,22 +59,7 @@ export function sconce(rect, color, u, h) {
   });
 }
 
-export function glowTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  const gradient = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
-  gradient.addColorStop(0, 'rgba(255,190,110,0.9)');
-  gradient.addColorStop(0.45, 'rgba(255,178,92,0.38)');
-  gradient.addColorStop(1, 'rgba(255,170,80,0)');
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 256, 256);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
-
-// Заготовка модели: коробки, фасады, светящиеся линии и ореол. COLORS = { day: {...}, night: {...} }.
+// Заготовка модели: коробки, фасады, светящиеся линии. COLORS = { day: {...}, night: {...} }.
 export function createKit(COLORS) {
   const group = new THREE.Group();
   const themed = [];    // функции, которые перекрашивают части модели
@@ -137,30 +131,14 @@ export function createKit(COLORS) {
     });
   };
 
-  // ореол всегда повёрнут к камере и стоит за домом
-  function finish({ width, height, lift, back }) {
+  function finish() {
     flush();
-    const halo = basic({ map: glowTexture(), transparent: true, depthWrite: false, side: THREE.DoubleSide });
-    const aura = new THREE.Mesh(new THREE.PlaneGeometry(width, height), halo);
-    themed.push((theme) => {
-      halo.blending = theme === 'night' ? THREE.AdditiveBlending : THREE.NormalBlending;
-      halo.opacity = theme === 'night' ? 0.5 : 0.3;
-      halo.needsUpdate = true;
-    });
-    const root = new THREE.Group();
-    root.add(group, aura);
     return {
-      object: root,
-      body: group, // без ореола: по нему проверяется нажатие
+      object: group,
+      body: group,
       setTheme(theme) { themed.forEach((apply) => apply(theme)); },
-      setWalk(on) { aura.visible = !on; }, // на прогулке ореол за домом не нужен
-      // bearing карты в градусах, heading — поворот самого дома
-      update(bearing, heading) {
-        const b = bearing * Math.PI / 180;
-        group.rotation.y = heading * Math.PI / 180;
-        aura.rotation.y = -b;
-        aura.position.set(Math.sin(b) * back, lift, -Math.cos(b) * back);
-      },
+      // heading — поворот дома в градусах
+      update(heading) { group.rotation.y = heading * Math.PI / 180; },
     };
   }
 

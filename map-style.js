@@ -5,11 +5,14 @@
 
   // Город делаем ровным: в данных высот там бугры (дома, деревья), и дороги по ним «плывут».
   // Всё ниже CITY_LEVEL становится плоскостью, дальше плавный переход в настоящие горы.
+  // К югу от 3D-города предгорья начинаются уже с 930 м, поэтому там порог ниже: иначе холмы срезаются.
   const CITY_LEVEL = 1100;  // м
-  const BLEND = 300;        // м, ширина перехода
+  const FOOTHILLS = { level: 930, from: 42.795, to: 42.79 }; // from — чуть южнее края 3D-домов (AREA в city.js)
+  const BLEND = 100;        // м, ширина перехода
   window.CITY_LEVEL = CITY_LEVEL;
-  function flatten(height) {
-    const above = height - CITY_LEVEL;
+  function flatten(height, lat) {
+    const south = Math.min(1, Math.max(0, (FOOTHILLS.from - lat) / (FOOTHILLS.from - FOOTHILLS.to)));
+    const above = height - CITY_LEVEL + (CITY_LEVEL - FOOTHILLS.level) * south;
     if (above <= 0) return CITY_LEVEL;
     return CITY_LEVEL + (above < BLEND ? above * above / (2 * BLEND) : above - BLEND / 2);
   }
@@ -17,12 +20,13 @@
   // Внутри этой рамки (город и долина севернее) земля заведомо ниже CITY_LEVEL:
   // такие куски не скачиваем, а сразу рисуем ровными.
   const FLAT_AREA = { west: 74.2, south: 42.83, east: 75.0, north: 43.25 };
+  const tileOf = (url) => url.match(/(\d+)\/(\d+)\/(\d+)\.png$/).slice(1).map(Number);
+  const latOf = (row, z) => Math.atan(Math.sinh(Math.PI * (1 - 2 * row / 2 ** z))) * 180 / Math.PI;
   function insideFlatArea(url) {
-    const [z, x, y] = url.match(/(\d+)\/(\d+)\/(\d+)\.png$/).slice(1).map(Number);
+    const [z, x, y] = tileOf(url);
     const lon = (column) => column / 2 ** z * 360 - 180;
-    const lat = (row) => Math.atan(Math.sinh(Math.PI * (1 - 2 * row / 2 ** z))) * 180 / Math.PI;
     return lon(x) >= FLAT_AREA.west && lon(x + 1) <= FLAT_AREA.east
-      && lat(y + 1) >= FLAT_AREA.south && lat(y) <= FLAT_AREA.north;
+      && latOf(y + 1, z) >= FLAT_AREA.south && latOf(y, z) <= FLAT_AREA.north;
   }
   function flatTile() {
     const canvas = document.createElement('canvas');
@@ -47,8 +51,12 @@
     const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const d = pixels.data;
     // формат terrarium: высота = R * 256 + G + B / 256 - 32768
+    const [z, , y] = tileOf(url);
+    let lat;
     for (let i = 0; i < d.length; i += 4) {
-      const value = flatten(d[i] * 256 + d[i + 1] + d[i + 2] / 256 - 32768) + 32768;
+      const column = i / 4 % canvas.width;
+      if (!column) lat = latOf(y + i / 4 / canvas.width / canvas.height, z);
+      const value = flatten(d[i] * 256 + d[i + 1] + d[i + 2] / 256 - 32768, lat) + 32768;
       d[i] = Math.floor(value / 256);
       d[i + 1] = Math.floor(value) % 256;
       d[i + 2] = Math.floor((value % 1) * 256);
@@ -62,12 +70,12 @@
     attribution: 'Рельеф: AWS Terrain Tiles',
   };
 
-  // relief: цвет земли на высотах 1100 (город), 1650, 2650, 3350, 3850 и 4450 м
+  // relief: цвет земли на высотах 1100 (город), 1300, 2650, 3350, 3850 и 4450 м
   // roads: дворовые и жилые, районные, магистрали
   const THEMES = {
     night: {
-      bg: '#0e131b', relief: ['#0e131b', '#141c29', '#1f2a3d', '#33425a', '#687c9d', '#aebfdb'],
-      shadow: '#04070c', highlight: '#3a4a66', accent: '#141d2c', shade: 0.6,
+      bg: '#0e131b', relief: ['#0e131b', '#1c2637', '#26334a', '#33425a', '#687c9d', '#aebfdb'],
+      shadow: '#04070c', highlight: '#61769c', accent: '#141d2c', shade: 0.75,
       park: '#132422', water: '#172a43', river: '#1f3858', runway: '#27303f',
       institution: '#151c2a', medical: '#1d1a25', cemetery: '#131d1d',
       roads: ['#283244', '#38445a', '#4f5c76'], casing: '#070a10', path: '#39465c', rail: '#414b5e',
@@ -146,6 +154,28 @@
     layout: { 'line-cap': 'round', 'line-join': 'round' }, paint,
   }, extra);
 
+  // будущие дороги района (plan-roads.js): выглядят как обычные улицы
+  const PLAN = [
+    { id: 'minor', kinds: ['minor'], tone: 0, meters: 8, far: 0.2, minzoom: 12 },
+    { id: 'mid', kinds: ['mid'], tone: 1, meters: 14, far: 0.6 },
+    { id: 'main', kinds: ['avenue', 'ring'], tone: 2, meters: 11, far: 0.7 },
+  ];
+  const planData = { type: 'FeatureCollection', features: window.PLAN_ROADS.map(([kind, , coordinates]) =>
+    ({ type: 'Feature', properties: { kind }, geometry: { type: 'LineString', coordinates } }))
+    .concat(window.PLAN_HIDE.map(([green, coordinates]) => ({ type: 'Feature', properties: { kind: green ? 'hide-green' : 'hide-ground' }, geometry: { type: 'LineString', coordinates } }))) };
+  const planLine = (id, kinds, paint, extra) => Object.assign({
+    id, type: 'line', source: 'plan-roads', filter: ['match', ['get', 'kind'], kinds, true, false],
+    layout: { 'line-cap': 'round', 'line-join': 'round' }, paint,
+  }, extra);
+
+  // застройка квартала у GREY (plan-quarter.js): зелень, площадки, поля и их разметка
+  const closed = (ring) => [...ring, ring[0]];
+  const quarterData = { type: 'FeatureCollection', features: [
+    ...window.PLAN_GROUND.map(([kind, ring]) => ({ type: 'Feature', properties: { kind }, geometry: { type: 'Polygon', coordinates: [closed(ring)] } })),
+    ...window.PLAN_MARKS.map((coordinates) => ({ type: 'Feature', properties: { kind: 'mark' }, geometry: { type: 'LineString', coordinates } })),
+  ] };
+  const quarterFill = (kind, color) => ({ id: `quarter-${kind}`, type: 'fill', source: 'plan-quarter', filter: ['==', ['get', 'kind'], kind], paint: { 'fill-color': color } });
+
   const fill = (id, sourceLayer, color, extra) => Object.assign({
     id, type: 'fill', source: 'omt', 'source-layer': sourceLayer, paint: { 'fill-color': color },
   }, extra);
@@ -166,11 +196,19 @@
       Object.assign({ filter: ['all', isClass(r.classes), isLine] },
         r.minzoom || kind === 'edge' ? { minzoom: Math.max(r.minzoom || 0, kind === 'edge' ? 12.5 : 0) } : {})));
 
+    const plan = (kind) => PLAN.map((r) => planLine(`road-plan-${r.id}-${kind}`, r.kinds,
+      kind === 'edge'
+        ? { 'line-color': t.casing, 'line-width': width(r.meters, r.far + 0.4, 1.2) }
+        : { 'line-color': t.roads[r.tone], 'line-width': width(r.meters, r.far) },
+      r.minzoom || kind === 'edge' ? { minzoom: Math.max(r.minzoom || 0, kind === 'edge' ? 12.5 : 0) } : {}));
+
     return {
       version: 8,
       glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
       sources: {
         omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
+        'plan-roads': { type: 'geojson', data: planData },
+        'plan-quarter': { type: 'geojson', data: quarterData },
         terrain: dem,
         shade: dem,
       },
@@ -185,11 +223,7 @@
         // чем выше в горы, тем светлее: снежные вершины
         { id: 'relief', type: 'color-relief', source: 'shade', paint: {
           'color-relief-color': ['interpolate', ['linear'], ['elevation'],
-            ...[CITY_LEVEL, 1650, 2650, 3350, 3850, 4450].flatMap((height, i) => [height, t.relief[i]])],
-        } },
-        { id: 'hillshade', type: 'hillshade', source: 'shade', paint: {
-          'hillshade-shadow-color': t.shadow, 'hillshade-highlight-color': t.highlight,
-          'hillshade-accent-color': t.accent, 'hillshade-exaggeration': t.shade,
+            ...[CITY_LEVEL, 1300, 2650, 3350, 3850, 4450].flatMap((height, i) => [height, t.relief[i]])],
         } },
 
         fill('institutions', 'landuse', t.institution, { filter: isClass(['school', 'university', 'college', 'kindergarten', 'library']) }),
@@ -198,6 +232,14 @@
         fill('pitches', 'landuse', t.park, { filter: isClass(['pitch', 'playground', 'stadium']) }),
         fill('park', 'park', t.park),
         fill('green', 'landcover', t.park, { filter: isClass(['wood', 'grass']) }),
+        quarterFill('green', t.park), quarterFill('plaza', t.institution), quarterFill('pitch', mixColor(t.park, '#4f9a5f', 0.38)),
+        { id: 'quarter-marks', type: 'line', source: 'plan-quarter', minzoom: 14.5, filter: ['==', ['get', 'kind'], 'mark'],
+          paint: { 'line-color': mixColor(t.park, '#ffffff', 0.7), 'line-width': width(0.8, 0) } },
+        // тени гор поверх зелени: иначе парки и леса закрашивают рельеф ровным пятном
+        { id: 'hillshade', type: 'hillshade', source: 'shade', paint: {
+          'hillshade-shadow-color': t.shadow, 'hillshade-highlight-color': t.highlight,
+          'hillshade-accent-color': t.accent, 'hillshade-exaggeration': t.shade,
+        } },
         fill('water', 'water', t.water),
         line('rivers', 'waterway', { 'line-color': t.river, 'line-width': width(6, 1) }),
         line('runway', 'aeroway', { 'line-color': t.runway, 'line-width': width(30, 1) }),
@@ -209,8 +251,12 @@
         }, { filter: ['all', isClass(['path']), isLine], minzoom: 15 }),
 
         // сначала все обводки, потом все заливки: так перекрёстки сливаются
-        ...roads('edge'),
-        ...roads('fill'),
+        ...roads('edge'), roads('fill')[0],
+        // старые грунтовки на месте будущих кварталов закрашиваем под цвет земли и зелени
+        planLine('plan-hide-ground', ['hide-ground'], { 'line-color': t.bg, 'line-width': width(6, 0, 3) }, { minzoom: 14 }),
+        planLine('plan-hide-green', ['hide-green'], { 'line-color': t.park, 'line-width': width(6, 0, 3) }, { minzoom: 14 }),
+        planLine('plan-median', ['median'], { 'line-color': t.park, 'line-width': width(20, 0) }, { minzoom: 13 }),
+        ...plan('edge'), ...roads('fill').slice(1), ...plan('fill'),
         line('rail', 'transportation', { 'line-color': t.rail, 'line-width': width(3, 0.4) }, { filter: isClass(['rail']) }),
 
         { id: 'buildings', type: 'fill-extrusion', source: 'omt', 'source-layer': 'building', minzoom: 13, paint: {

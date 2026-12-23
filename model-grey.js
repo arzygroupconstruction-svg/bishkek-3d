@@ -240,5 +240,5 @@ export function buildGrey() {
     trees: [[-22, -34], [-6, -34], [10, -34], [26, -34], [-36, -25], [36, -25]],
   });
 
-  return finish({ width: 175, height: 160, lift: 30, back: 45 });
+  return finish();
 }

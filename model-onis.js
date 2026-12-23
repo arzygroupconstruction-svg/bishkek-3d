@@ -135,7 +135,6 @@ function endBay(theme, teal) {
     });
     [6.8].forEach((u) => [12, 18.6, 25.2, 31.8, 38.4].forEach((h) => sconce(rect, c.sconce, u, h)));
     text('ARZY', BAY.width / 2, 49.1, 1.35, c.brand);
-    text('GROUP DEVELOPMENT', BAY.width / 2, 48.15, 0.34, c.brand);
   });
 }
 
@@ -194,7 +193,6 @@ export function buildOnis() {
     const c = COLORS[t];
     rect(0, TEAL_TOP, 6.6, CROWN - TEAL_TOP, c.teal);
     text('ARZY', 3.3, 51.85, 1.55, c.brand);
-    text('GROUP DEVELOPMENT', 3.3, 50.75, 0.38, c.brand);
   }), 6.6, TEAL_TOP, CROWN - 0.45, x(8), HZ + 0.07, 0, 1);
 
   // крыша: вальма, вентшахты и два фонаря
@@ -247,5 +245,5 @@ export function buildOnis() {
     trees: [[-11, -28], [6, -18], [6, -34]],
   });
 
-  return finish({ width: 150, height: 132, lift: 26, back: 44 });
+  return finish();
 }

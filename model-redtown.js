@@ -199,7 +199,7 @@ export function buildRedtown() {
     })), width, y, y + height, x, z, side.turn, 1);
   };
   sign(north.all.east, 6, 11, north.roof + 0.3, 2.9, [['RED TOWN', 1.85, 1.9], ['ЖИЛОЙ КОМПЛЕКС', 0.5, 0.5]]);
-  sign(north.all.north, 5, 7, north.roof - 0.2, 3.4, [['ARZY', 2.1, 2], ['GROUP CONSTRUCTION', 0.55, 0.45]]);
+  sign(north.all.north, 5, 7, north.roof - 0.2, 3.4, [['ARZY', 2.1, 2]]);
   sign(middle.all.west, 14.4, 11, middle.roof + 0.3, 2.9, [['RED TOWN', 1.85, 1.9], ['ЖИЛОЙ КОМПЛЕКС', 0.5, 0.5]]);
 
   // участок по рендеру сверху и генплану
@@ -258,5 +258,5 @@ export function buildRedtown() {
     trees: [[-33, 20], [-26, -34], [-42, 8]],
   });
 
-  return finish({ width: 250, height: 175, lift: 34, back: 70 });
+  return finish();
 }

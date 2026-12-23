@@ -100,9 +100,16 @@
   }
 
   // всё, что в радиусе от объекта, от ближнего к дальнему
+  // то, что стоит на самом участке, снесут под стройку — в «Рядом» не показываем
+  const onSite = (o, p) => {
+    const kx = 111320 * Math.cos(o.coords[1] * Math.PI / 180), turn = (o.heading || 0) * Math.PI / 180;
+    const dx = (p.coords[0] - o.coords[0]) * kx, dy = (p.coords[1] - o.coords[1]) * 110540;
+    const x = dx * Math.cos(turn) + dy * Math.sin(turn), z = dx * Math.sin(turn) - dy * Math.cos(turn);
+    return o.plot.some(([x1, z1, x2, z2]) => x > x1 && x < x2 && z > z1 && z < z2);
+  };
   const around = (o) => PLACES
     .map(([type, name, lng, lat]) => ({ category: type, name, coords: [lng, lat], meters: window.distance(o.coords, [lng, lat]) }))
-    .filter((p) => p.meters <= NEAR_RADIUS)
+    .filter((p) => p.meters <= NEAR_RADIUS && !(o.plot && onSite(o, p)))
     .sort((a, b) => a.meters - b.meters);
 
   function drawNear() {
@@ -340,7 +347,12 @@
     else map.once('style.load', () => repaint(false));
   };
   markSeason();
-  map.on('error', (e) => console.warn(e.error && e.error.message));
+  map.on('error', (e) => {
+    console.warn(e.error && e.error.message);
+    // связь оборвалась на самом старте: без описания карты экран остался бы пустым — пробуем ещё раз
+    const source = map.getSource('omt');
+    if (e.sourceId === 'omt' && source && !source.tiles) setTimeout(() => source.setUrl('https://tiles.openfreemap.org/planet'), 2000);
+  });
 
   let frame = null;
   function stopRotation() {

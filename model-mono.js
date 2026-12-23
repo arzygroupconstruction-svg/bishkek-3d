@@ -74,8 +74,7 @@ function whiteFacade(theme, south, from, to) {
     [3.3, 8, 14.45, 19.15].forEach((u) => [3.1, 12.1, 22, 31.9].forEach((h) => sconce(rect, c, u, h)));
 
     const brand = night ? '#ffd9a0' : c.gold;
-    text('ARZY', 3.1, 35.75, 1.5, brand);
-    text('GROUP ARCHITECTS', 3.1, 34.75, 0.36, brand);
+    text('ARZY', 3.4, 35.75, 1.5, brand);
     if (south) {
       const mono = night ? '#ffe9c4' : c.brand;
       text('mono', W - 3.1, 35.75, 1.75, mono);
@@ -212,5 +211,5 @@ export function buildMono() {
     trees: [[-21, -11.5]],
   });
 
-  return finish({ width: 92, height: 98, lift: 18, back: 32 });
+  return finish();
 }

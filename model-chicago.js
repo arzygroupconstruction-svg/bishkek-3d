@@ -71,7 +71,10 @@ function paintFacade(theme, style, width, floors) {
       pane(rect, c, night, rnd, u, 0.2, w, 3.6, 0.95);
       pane(rect, c, night, rnd, u, 5.3, w, 2.6, 0.75);
       rect(u - 0.05, 4.0, w + 0.1, 0.85, c.frame);
-      if (i % 2 === 0 && width > 10) text(SHOPS[(i / 2 + Math.round(width)) % SHOPS.length], u + w / 2, 4.42, 0.42, c.shopSign);
+      if (i % 2 === 0 && width > 10) {
+        const shop = SHOPS[(i / 2 + Math.round(width)) % SHOPS.length];
+        text(shop, u + w / 2, 4.42, shop === 'ARZY' ? 0.75 : 0.42, c.shopSign);
+      }
     }
     if (night) for (let i = 0; i <= n; i++) sconce(rect, COLORS.night.led, i * bay, 3.4);
   });
@@ -206,7 +209,7 @@ export function buildChicago() {
   podium(-40.5, 76.2, 19, 38.6);
 
   // подписи
-  const logo = [['ARZY', 2.7, 2.6], ['GROUP DEVELOPMENT', 0.8, 0.75]];
+  const logo = [['ARZY', 2.7, 2.6]];
   const towerRoof = BASE + 19 * FLOOR;
   const wingRoof = BASE + 15 * FLOOR;
   sign(-19.2, 81.5, 21, 28.8, 'west', 11, towerRoof + 0.4, 4.2, 'red', logo, 0.6);
@@ -436,5 +439,5 @@ export function buildChicago() {
     });
   });
 
-  return finish({ width: 420, height: 230, lift: 34, back: 135 });
+  return finish();
 }

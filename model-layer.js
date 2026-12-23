@@ -10,9 +10,13 @@ import { buildMetropole } from './model-metropole.js';
 import { buildChicago } from './model-chicago.js';
 import { buildMedina } from './model-medina.js';
 import { buildRedtown } from './model-redtown.js';
+import { buildNeon } from './model-neon.js';
+import { buildDowntown } from './model-downtown.js';
+import { buildCalifornia } from './model-california.js';
+import { buildAlaarcha } from './model-alaarcha.js';
 
 const BUILDERS = { munchen: buildMunchen, grey: buildGrey, mono: buildMono, optimum: buildOptimum, onis: buildOnis, metropole: buildMetropole, chicago: buildChicago,
-  medina: buildMedina, redtown: buildRedtown };
+  medina: buildMedina, redtown: buildRedtown, downtown: buildDowntown, neon: buildNeon, california: buildCalifornia, alaarcha: buildAlaarcha };
 const theme = () => document.documentElement.dataset.theme;
 
 function footprint(o, margin) {
@@ -20,9 +24,16 @@ function footprint(o, margin) {
   const kx = 111320 * Math.cos(lat * Math.PI / 180);
   // site — участок в осях модели [x1, z1, x2, z2], если он не по центру дома
   const [x1, z1, x2, z2] = o.site || [-o.size[0] / 2, -o.size[1] / 2, o.size[0] / 2, o.size[1] / 2];
-  const left = x1 - margin, right = x2 + margin, south = -z2 - margin, north = -z1 + margin;
+  // outline — участок сложной формы: углы [x, z] по часовой стрелке на плане, все углы прямые
+  const corners = o.outline || [[x1, z1], [x2, z1], [x2, z2], [x1, z2]];
+  const grown = corners.map(([x, z], i) => {
+    const a = corners.at(i - 1), b = corners[(i + 1) % corners.length];
+    // наружу от каждой из двух сторон угла
+    const out = [[x - a[0], z - a[1]], [b[0] - x, b[1] - z]].map(([dx, dz]) => [Math.sign(dz), -Math.sign(dx)]);
+    return [x + (out[0][0] + out[1][0]) * margin, -(z + (out[0][1] + out[1][1]) * margin)];
+  }).reverse();
   const turn = (o.heading || 0) * Math.PI / 180;
-  return [[left, south], [right, south], [right, north], [left, north], [left, south]].map(([dx, dy]) => [
+  return [...grown, grown[0]].map(([dx, dy]) => [
     lng + (dx * Math.cos(turn) - dy * Math.sin(turn)) / kx,
     lat + (dx * Math.sin(turn) + dy * Math.cos(turn)) / 110540,
   ]);
@@ -79,7 +90,7 @@ function layerFor(map, o) {
           .scale(new THREE.Vector3(s, -s, s))
           .multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
         camera.projectionMatrix = new THREE.Matrix4().fromArray(args.defaultProjectionData.mainMatrix).multiply(place);
-        model.update(map.getBearing(), o.heading || 0);
+        model.update(o.heading || 0);
         // «Рост города»: наши дома поднимаются последними
         const grown = window.cityLife ? window.cityLife.modelGrowth(o.id) : 1;
         if (grown <= 0) return;
@@ -113,7 +124,6 @@ window.whenMapLoaded.then(() => {
     const i = objects.indexOf(o);
     return i >= 0 && added[i].probe(x, north, dx, dNorth, far);
   };
-  window.setModelsWalk = (on) => added.forEach(({ model }) => model.setWalk && model.setWalk(on));
 
   map.on('click', (e) => {
     if (window.walkActive) return;
