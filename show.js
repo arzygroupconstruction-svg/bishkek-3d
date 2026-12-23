@@ -278,11 +278,11 @@ function startFilm(full) {
       ctx.globalAlpha = Number(getComputedStyle(el).opacity);
       ctx.fillStyle = color('--accent');
       ctx.fillRect(l.left * px, l.top * px, Math.max(1, l.width * px), l.height * px);
-      ctx.beginPath(); ctx.roundRect(r.left * px, r.top * px, r.width * px, r.height * px, 8 * px); ctx.fill();
-      ctx.fillStyle = color('--page');
+      pill(r.left * px, r.top * px, r.width * px, r.height * px);
+      ctx.fillStyle = color('--text');
       ctx.font = `700 ${12 * px}px ${font}`; ctx.textAlign = 'left';
       ctx.letterSpacing = `${0.72 * px}px`;
-      ctx.fillText(el.textContent.toUpperCase(), (r.left + 11) * px, (r.top + r.height / 2) * px);
+      ctx.fillText(el.textContent.toUpperCase(), (r.left + 14) * px, (r.top + r.height / 2) * px);
       ctx.letterSpacing = '0px';
     });
     ctx.globalAlpha = 1;
