@@ -285,6 +285,123 @@ export function buildChicago() {
     trees.setMatrixAt(i, dummy.matrix);
   });
 
+  // ---------- двор подробнее (по рендеру двора) ----------
+  const solid = (name, k = 1) => {
+    const material = basic();
+    themed.push((theme) => material.color.set(COLORS[theme][name]).multiplyScalar(k));
+    return material;
+  };
+
+  // плитка дорожек двора: два тона серого, как на рендере; цвет по теме задаёт материал
+  const tiles = document.createElement('canvas');
+  tiles.width = tiles.height = 128;
+  {
+    const t = tiles.getContext('2d');
+    const rr = seeded(5);
+    t.fillStyle = '#bdbdbd'; t.fillRect(0, 0, 128, 128);
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) {
+      const shade = 150 + Math.floor(rr() * 70);
+      t.fillStyle = `rgb(${shade},${shade},${shade + 4})`;
+      t.fillRect(x * 32 + (y % 2) * 16 + 1, y * 16 + 1, 30, 14);
+    }
+  }
+  const paverMap = new THREE.CanvasTexture(tiles);
+  paverMap.wrapS = paverMap.wrapT = THREE.RepeatWrapping;
+  paverMap.repeat.set(14, 22);
+  paverMap.colorSpace = THREE.SRGBColorSpace;
+  const pavers = basic({ map: paverMap });
+  themed.push((theme) => pavers.color.setScalar(theme === 'night' ? 0.26 : 0.95));
+  const path = add(new THREE.Mesh(new THREE.PlaneGeometry(40, 86).rotateX(-Math.PI / 2), pavers));
+  path.position.set(-2.5, 0.17, 15);
+
+  // низкая стенка острова и перила вдоль пандусов
+  small('slab', -14.4, -14, 0.15, 1.0, -24, 54);
+  small('slab', 9, 9.4, 0.15, 1.0, -24, 54);
+  small('slab', -14, 9, 0.15, 1.0, -24.4, -24);
+  small('slab', -14, 9, 0.15, 1.0, 54, 54.4);
+  small('frame', -14.45, -14.4, 1.0, 1.6, -24, 54);
+  small('frame', 9.4, 9.45, 1.0, 1.6, -24, 54);
+
+  // скамьи под деревянными навесами вдоль обеих дорожек
+  for (let z = -22; z <= 52; z += 6.5) {
+    [[-20.5, -1], [14.2, 1]].forEach(([x, side]) => {
+      small('wood', x - 0.3, x + 0.3, 0.17, 0.55, z, z + 1.9);              // сиденье
+      small('wood', x - 0.3 + side * 0.28, x + side * 0.4, 0.55, 1.0, z, z + 1.9); // спинка
+      small('frame', x - 0.3, x - 0.22, 0.17, 2.3, z, z + 0.1);              // стойки навеса
+      small('frame', x - 0.3, x - 0.22, 0.17, 2.3, z + 1.8, z + 1.9);
+      small('play', x - 0.95, x + 0.65, 2.3, 2.42, z - 0.1, z + 2.0);        // кровля навеса
+    });
+  }
+
+  // фонари вдоль дорожек: столб и светящийся плафон
+  const lampHead = basic();
+  const lampGlow = basic({ transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false });
+  themed.push((theme) => { lampHead.color.set(COLORS[theme].led); lampGlow.color.set(COLORS.night.led); lampGlow.visible = theme === 'night'; });
+  const lamps = [];
+  for (let z = -26; z <= 56; z += 9) lamps.push([-17.5, z], [11.6, z]);
+  for (let z = -24; z <= 52; z += 8) lamps.push([-14.2, z], [9.2, z]);
+  lamps.forEach(([x, z]) => {
+    small('frame', x - 0.06, x + 0.06, 0.17, 3.6, z - 0.06, z + 0.06);
+    const head = add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), lampHead));
+    head.position.set(x, 3.75, z);
+    const glow = add(new THREE.Mesh(new THREE.SphereGeometry(1.2, 10, 8), lampGlow));
+    glow.position.set(x, 3.75, z);
+  });
+
+  // круглые деревянные перголы и жёлтые арки площадки
+  const arch = (cx, cz, r, y, color, thick, tilt = 0) => {
+    const mesh = add(new THREE.Mesh(new THREE.TorusGeometry(r, thick, 8, 40), solid(color)));
+    mesh.position.set(cx, y, cz);
+    mesh.rotation.set(Math.PI / 2 - tilt, 0, 0);
+    return mesh;
+  };
+  [[-7, 10, 3], [4.5, 8.5, 2.8], [-6, 18.5, 2.4]].forEach(([x, z, r]) => {
+    arch(x, z, r, 3.0, 'play', 0.12);
+    arch(x, z, r * 0.55, 3.0, 'play', 0.1);
+    for (let k = 0; k < 8; k++) {
+      const a = k * Math.PI / 4;
+      small('wood', x + Math.cos(a) * r - 0.07, x + Math.cos(a) * r + 0.07, 0.17, 3.0, z + Math.sin(a) * r - 0.07, z + Math.sin(a) * r + 0.07);
+      small('wood', Math.min(x, x + Math.cos(a) * r) - 0.05, Math.max(x, x + Math.cos(a) * r) + 0.05, 2.95, 3.08, Math.min(z, z + Math.sin(a) * r) - 0.05, Math.max(z, z + Math.sin(a) * r) + 0.05);
+    }
+  });
+  [[1, -2, 4.6, 3.6], [1, -2, 3.2, 4.4], [1, -2, 1.7, 5.1], [-5, -15, 3.8, 3.2], [-5, -15, 2.4, 3.8]].forEach(([x, z, r, y]) => arch(x, z, r, y, 'sun', 0.07));
+  small('sun', 0.9, 1.1, 0.9, 5.4, -2.1, -1.9);                              // фонтан-«дерево» в центре площадки
+
+  // деревья: стволы, высокие кроны, хвойные и кусты разных оттенков
+  const trunkMaterial = solid('wood', 0.7);
+  const treeTrunks = add(new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.28, 1, 7), trunkMaterial, spots.length));
+  const shrubMaterial = solid('green', 1.15);
+  const coniferMaterial = solid('tree', 0.8);
+  const tallCount = 30;
+  const conifers = add(new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 9), coniferMaterial, tallCount));
+  const shrubCount = 90;
+  const shrubs = add(new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), shrubMaterial, shrubCount));
+  const rr2 = seeded(303);
+  spots.forEach(([x, z], i) => {
+    const h = 1.8 + rr2() * 0.8;
+    dummy.position.set(x, 0.15 + h / 2, z);
+    dummy.scale.set(1, h, 1);
+    dummy.updateMatrix();
+    treeTrunks.setMatrixAt(i, dummy.matrix);
+  });
+  for (let i = 0; i < tallCount; i++) {
+    const x = -12 + rr2() * 19, z = -22 + rr2() * 74, h = 3.6 + rr2() * 3.2, w = 0.9 + rr2() * 0.7;
+    dummy.position.set(x, 0.55 + h / 2, z);
+    dummy.scale.set(w, h, w);
+    dummy.updateMatrix();
+    conifers.setMatrixAt(i, dummy.matrix);
+  }
+  for (let i = 0; i < shrubCount; i++) {
+    const onIsland = i < 60;
+    const x = onIsland ? -13 + rr2() * 21 : (rr2() < 0.5 ? -24 - rr2() * 2.2 : 15.5 + rr2() * 2.2);
+    const z = onIsland ? -23 + rr2() * 76 : -24 + rr2() * 78;
+    const r = 0.35 + rr2() * 0.55;
+    dummy.position.set(x, 0.3 + r * 0.6, z);
+    dummy.scale.set(r * 1.3, r, r * 1.3);
+    dummy.updateMatrix();
+    shrubs.setMatrixAt(i, dummy.matrix);
+  }
+
   // зеркальный «боб» на углу
   const chrome = document.createElement('canvas');
   chrome.width = 4; chrome.height = 128;

@@ -1,7 +1,7 @@
 // 3D-модель жилого дома MONO по рабочему проекту (фасады, план этажа, генплан).
 // Координаты в метрах: x на восток, y вверх, z на юг.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
-import { seeded, sheet, createKit } from './model-kit.js';
+import { seeded, sheet, createKit, addYard } from './model-kit.js';
 
 const W = 22.4;                 // фасады юг и север (оси 1–4)
 const D = 21.5;                 // фасады запад и восток (оси А–Г)
@@ -200,6 +200,16 @@ export function buildMono() {
   [-9.5, -6, -2.5, 1].forEach((z0) => {
     [-26.4, -23.6].forEach((px) => [z0, z0 + 2.6].forEach((pz) => block('annex', px - 0.09, px + 0.09, 0.2, 3.3, pz - 0.09, pz + 0.09)));
     for (let k = 0; k < 2.7; k += 0.42) block('wood', -26.6, -23.4, 3.3, 3.42, z0 + k, z0 + k + 0.2);
+  });
+
+  // двор: плитка, скамьи, фонари, зелень
+  addYard({ themed, basic, add }, {
+    pavers: [[-27, -11.3, -10.5, 4, 0.21]],
+    benches: [[-14, 1, Math.PI / 2], [-14, -12.5, 0], [-23, -12.5, 0]],
+    lamps: [[-12.5, -11.5], [-12.5, 3.5], [-25.5, -11.5], [-25.5, 3.5]],
+    conifers: [[-27.5, -5], [-27.5, 1]],
+    shrubs: [[-26, -10], [-24, -8], [-26, 2], [-13, -11], [-20, 3], [-16, 3.2]],
+    trees: [[-21, -11.5]],
   });
 
   return finish({ width: 92, height: 98, lift: 18, back: 32 });

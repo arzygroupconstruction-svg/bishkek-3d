@@ -19,8 +19,13 @@
   let theme = wanted === 'day' ? 'day' : 'night';
   document.documentElement.dataset.theme = theme;
 
+  // время года тоже запоминается; ?season=winter включает зиму из ссылки
+  const wantedSeason = new URLSearchParams(location.search).get('season') || localStorage.getItem('season');
+  let season = wantedSeason === 'winter' ? 'winter' : 'summer';
+  document.documentElement.dataset.season = season;
+
   const map = new maplibregl.Map(Object.assign({
-    container: 'map', style: window.makeStyle(theme), maxPitch: 80, minZoom: 9.5,
+    container: 'map', style: window.makeStyle(theme, season), maxPitch: 80, minZoom: 9.5,
     maxBounds: [[73.8, 42.15], [75.4, 43.25]],
     canvasContextAttributes: { antialias: true },
     attributionControl: { compact: true },
@@ -30,7 +35,7 @@
 
   // центр карты держим в части экрана, не закрытой панелью и карточкой
   function padding() {
-    if (window.walkActive) return { left: 0, right: 0, top: 0, bottom: 0 }; // на прогулке панелей нет
+    if (window.walkActive || document.body.classList.contains('clean')) return { left: 0, right: 0, top: 0, bottom: 0 }; // на прогулке панелей нет
     const phone = window.innerWidth <= 700;
     const open = !$('card').hidden;
     return {
@@ -113,7 +118,7 @@
   const meters = (value) => `${Math.max(10, Math.round(value / 10) * 10)} м`;
 
   function select(o) {
-    if (window.walkActive) return;
+    if (window.walkActive || document.body.classList.contains('clean')) return;
     current = o;
     category = null;
     stopRotation();
@@ -208,10 +213,20 @@
     near = window.addNearLayer(map, theme);
     drawNear();
   });
-  map.once('idle', () => { $('status').hidden = true; });
+  // город живой и перерисовывается постоянно, поэтому ждём не «тишины», а загрузки видимых кусков
+  window.whenMapLoaded.then(() => {
+    const until = performance.now() + 12000;
+    const check = setInterval(() => {
+      if (!map.areTilesLoaded() && performance.now() < until) return;
+      clearInterval(check);
+      $('status').hidden = true;
+    }, 200);
+  });
 
   // одна кнопка убирает все подписи карты, названия наших объектов остаются
   let quiet = localStorage.getItem('quiet') === '1';
+  let noText = false; // временно без единой надписи: «Только карта» и тур без надписей
+  window.ui.hideText = (on) => { noText = on; document.body.classList.toggle('no-text', on); applyQuiet(); };
   function applyQuiet() {
     $('labels').setAttribute('aria-pressed', quiet);
     $('labels').title = quiet ? 'Показать подписи карты' : 'Скрыть подписи карты';
@@ -219,7 +234,7 @@
     window.makeStyle(theme).layers
       .filter((l) => l.type === 'symbol' && map.getLayer(l.id))
       // пока открыт объект, заведения показывает список «Рядом» — не дублируем их
-      .forEach((l) => map.setLayoutProperty(l.id, 'visibility', quiet || window.walkActive || (current && l.id === 'poi') ? 'none' : 'visible'));
+      .forEach((l) => map.setLayoutProperty(l.id, 'visibility', quiet || noText || window.walkActive || (current && l.id === 'poi') ? 'none' : 'visible'));
   }
   $('labels').onclick = () => {
     quiet = !quiet;
@@ -228,17 +243,70 @@
   };
   map.once('style.load', applyQuiet);
 
+  // вторая кнопка убирает ещё и названия наших объектов с линиями — остаются только здания
+  let hideNames = localStorage.getItem('hideNames') === '1';
+  function applyNames() {
+    document.body.classList.toggle('no-names', hideNames);
+    $('names').setAttribute('aria-pressed', hideNames);
+    $('names').title = hideNames ? 'Показать названия объектов' : 'Скрыть названия объектов';
+    $('names').setAttribute('aria-label', $('names').title);
+  }
+  $('names').onclick = () => {
+    hideNames = !hideNames;
+    localStorage.setItem('hideNames', hideNames ? '1' : '0');
+    applyNames();
+  };
+  applyNames();
+
+  // третья кнопка оставляет на экране одну карту; вернуть всё — глазик в углу или Esc
+  function setClean(on) {
+    if (on) closeCard();
+    document.body.classList.toggle('clean', on);
+    $('unclean').hidden = !on;
+    window.ui.hideText(on);
+    if (on) document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
+    padMap();
+    ($(on ? 'unclean' : 'clean')).focus({ preventScroll: true });
+  }
+  $('clean').onclick = () => setClean(true);
+  $('unclean').onclick = () => setClean(false);
+  window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && document.body.classList.contains('clean')) setClean(false); });
+
+  // рельеф кэширует плоские слои картинками; без сброса дороги остаются старого цвета
+  window.refreshGround = () => {
+    const tiles = map.terrain && map.terrain.tileManager;
+    if (tiles) tiles.freeRtt();
+    map.triggerRepaint();
+  };
+
   // перекрашиваем слои на месте: камера и выбранный объект не сбиваются
-  function repaint() {
-    const style = window.makeStyle(theme);
+  function paint(palette) {
+    const style = window.makeStyle(palette);
     style.layers.forEach((layer) => {
       Object.entries(layer.paint).forEach(([key, value]) => map.setPaintProperty(layer.id, key, value));
     });
     map.setSky(style.sky);
     map.setLight(style.light);
-    // рельеф кэширует плоские слои картинками; без сброса дороги остаются старого цвета
-    map.setTerrain(null);
-    map.setTerrain(style.terrain);
+    window.refreshGround();
+  }
+
+  // плавный переход: день → закат → ночь и лето → зима
+  let colors = window.mapPalette(theme, season), painter = 0;
+  function repaint(sunset) {
+    const from = colors, to = window.mapPalette(theme, season), start = performance.now();
+    cancelAnimationFrame(painter);
+    let last = -1;
+    const step = (now) => {
+      const k = Math.min(1, Math.max(0, (now - start) / 2600));
+      const tick = Math.floor(k * 22); // 22 промежуточных цвета: на глаз плавно, а карте легче
+      if (tick !== last || k === 1) {
+        last = tick;
+        colors = window.mixPalette(from, to, k * k * (3 - 2 * k), sunset);
+        paint(colors);
+      }
+      if (k < 1) painter = requestAnimationFrame(step);
+    };
+    painter = requestAnimationFrame(step);
     if (lights) lights.theme(theme);
     if (near) near.theme(theme);
   }
@@ -247,15 +315,31 @@
   const markTheme = () => themeButtons.forEach((b) => b.setAttribute('aria-pressed', b.dataset.setTheme === theme));
   themeButtons.forEach((b) => {
     b.onclick = () => {
+      if (theme === b.dataset.setTheme) return;
       theme = b.dataset.setTheme;
       localStorage.setItem('theme', theme);
       document.documentElement.dataset.theme = theme;
       markTheme();
-      if (map.style._loaded) repaint();
-      else map.once('style.load', repaint);
+      if (map.style._loaded) repaint(true);
+      else map.once('style.load', () => repaint(true));
     };
   });
   markTheme();
+
+  function markSeason() {
+    $('season').setAttribute('aria-pressed', season === 'winter');
+    $('season').title = season === 'winter' ? 'Выключить зиму' : 'Включить зиму';
+    $('season').setAttribute('aria-label', $('season').title);
+  }
+  $('season').onclick = () => {
+    season = season === 'winter' ? 'summer' : 'winter';
+    localStorage.setItem('season', season);
+    document.documentElement.dataset.season = season;
+    markSeason();
+    if (map.style._loaded) repaint(false);
+    else map.once('style.load', () => repaint(false));
+  };
+  markSeason();
   map.on('error', (e) => console.warn(e.error && e.error.message));
 
   let frame = null;

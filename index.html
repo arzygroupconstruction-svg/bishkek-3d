@@ -29,14 +29,33 @@
     <button data-set-theme="night" aria-label="Ночь" title="Ночь"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg></button>
     <hr>
     <button id="labels" aria-pressed="false" aria-label="Скрыть подписи карты" title="Скрыть подписи карты"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 8 6l5 12M4.8 14h6.4M15 12.5c.5-1 1.4-1.5 2.5-1.5 1.6 0 2.5 1 2.5 2.6V18m0-3.2c-3.2 0-5 .5-5 1.9 0 .9.8 1.5 2 1.5 1.6 0 3-.9 3-2.4"/><path class="off" d="M4 4l16 16"/></svg></button>
+    <button id="names" aria-pressed="false" aria-label="Скрыть названия объектов" title="Скрыть названия объектов"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="8" rx="4"/><path d="M12 13v6.5"/><path class="off" d="M4 4l16 16"/></svg></button>
+    <button id="clean" aria-label="Оставить только карту" title="Оставить только карту"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="2.800"/><path d="M4 4l16 16"/></svg></button>
   </div>
 
+  <div class="dock">
   <nav class="views">
     <button data-view="overview">Обзор</button>
     <button data-view="center">Центр</button>
     <button data-view="mountains">Горы</button>
     <button id="rotate" aria-pressed="false" aria-label="Вращение" title="Вращение"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 3.5v4h-4"/></svg></button>
   </nav>
+  <div class="play" id="play" role="group" aria-label="Живой город">
+    <button id="season" aria-pressed="false" aria-label="Зима" title="Зима"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2 3.8 16.800M9.500 4.500 12 7l2.500-2.500M9.500 19.500 12 17l2.500 2.500M4 11l3.300-1.200L6.600 6.300M20 13l-3.300 1.200.7 3.500M20 11l-3.300-1.200.7-3.500M4 13l3.300 1.200-.7 3.500"/></svg></button>
+    <button id="grow" title="Показать, как растёт город">Рост</button>
+    <button id="tour" aria-expanded="false" aria-controls="tours" title="Облёт всех объектов">Тур</button>
+  </div>
+  </div>
+
+  <button class="unclean" id="unclean" aria-label="Вернуть кнопки" title="Вернуть кнопки" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="2.800"/></svg></button>
+
+  <!-- выбор тура -->
+  <div class="tours" id="tours" role="dialog" aria-label="Тур" hidden>
+    <button class="tour-kind" id="tour-fast"><b>Быстрый тур</b><small id="tour-fast-note"></small></button>
+    <button class="tour-kind" id="tour-full"><b>Подробный тур</b><small id="tour-full-note"></small></button>
+    <label class="switch"><span><b>Без надписей</b><small>Только город и здания</small></span><input type="checkbox" id="tour-clean"><i></i></label>
+    <label class="switch" id="record-row"><span><b>Записать видео</b><small>Файл сам скачается в конце тура</small></span><input type="checkbox" id="tour-record"><i></i></label>
+  </div>
 
   <article class="card" id="card" hidden></article>
 
@@ -47,6 +66,18 @@
     <div class="walk-bar"><span><i></i><b id="walk-name"></b>Прогулка</span><button id="walk-exit">Выйти</button></div>
     <p class="walk-hint" id="walk-hint"></p>
     <div class="walk-joy" id="walk-joy" aria-label="Джойстик"><i></i></div>
+  </div>
+  <!-- показ: рост города и тур -->
+  <div class="show" id="show" hidden>
+    <div class="show-count" id="show-count" hidden><b id="show-number">0</b><small>домов на карте</small></div>
+    <button class="show-stop" id="show-stop"><i class="dot"></i><span id="show-stop-text">Стоп</span></button>
+    <div class="show-caption" id="show-caption"><b id="show-title"></b><small id="show-text"></small></div>
+  </div>
+  <!-- видео готово -->
+  <div class="saved" id="saved" role="status" hidden>
+    <div><b>Видео готово</b><small id="saved-text"></small></div>
+    <a id="saved-again">Скачать ещё раз</a>
+    <button id="saved-close" aria-label="Закрыть">×</button>
   </div>
   <div class="status" id="status">Загружаем город…</div>
 
@@ -59,5 +90,7 @@
   <script src="app.js"></script>
   <script src="walk.js"></script>
   <script type="module" src="model-layer.js"></script>
+  <script type="module" src="city.js"></script>
+  <script type="module" src="show.js"></script>
 </body>
 </html>

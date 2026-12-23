@@ -2,7 +2,7 @@
 // Оси модели: +z — юг (ул. Жумабека), +x — восток.
 // Фасады задаются прямо в точках чертежа: x — по горизонтали, высоты — в метрах.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
-import { seeded, sheet, pane, sconce, createKit } from './model-kit.js';
+import { seeded, sheet, pane, sconce, createKit, addYard } from './model-kit.js';
 
 const S = 21.45;                 // точек чертежа на метр
 const HX = 10.9, HZ = 11.35;     // половины основного объёма
@@ -240,6 +240,15 @@ export function buildMedina() {
   for (let x = -26.6; x <= 26; x += 2.2) small('base', x, x + 0.35, 0, 1.8, -18, -17.65);
   small('wood', -26.6, 26, 1.1, 1.3, -17.9, -17.75);
   for (let z = -17; z <= 14; z += 2.2) [[-27, -26.65], [26.1, 26.45]].forEach(([x1, x2]) => small('base', x1, x2, 0, 1.8, z, z + 0.35));
+
+  // двор: плитка, скамьи, фонари, зелень
+  addYard({ themed, basic, add }, {
+    benches: [[-6, -12.8, 0], [6, -12.8, 0], [-22, 4, Math.PI / 2], [-22, -8, Math.PI / 2]],
+    lamps: [[-12.5, -12.5], [12.5, -12.5], [-12.5, 13], [-24.5, -16], [-24.5, 12], [24.5, -16], [24.5, 12]],
+    conifers: [[-26, -14], [-26, 10], [25.5, -12]],
+    shrubs: [[-12, -13], [12, -13], [-24, -4], [-24, 6], [-8, 14], [8, 14], [-26, 0], [24, 8], [-11, -14.5]],
+    trees: [[-26, -6], [-26, 14]],
+  });
 
   return finish({ width: 130, height: 120, lift: 24, back: 40 });
 }

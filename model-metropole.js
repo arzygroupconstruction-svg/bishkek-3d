@@ -1,7 +1,7 @@
 // 3D-модель ЖК MÉTROPOLE (три блока) по эскизному проекту и рендерам.
 // Локальные оси: +z — ул. Герцена (запад), -x — север. Начало координат между блоками 1 и 2.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
-import { seeded, sheet, pane, createKit } from './model-kit.js';
+import { seeded, sheet, pane, createKit, addYard } from './model-kit.js';
 
 const BASE = 9.2;               // два торговых этажа с карнизом
 const FIRST = 9.6;
@@ -243,6 +243,17 @@ export function buildMetropole() {
     [-33.8, -28.8].forEach((z) => block('pier', x - 0.1, x + 0.1, 0.2, 3.2, z - 0.1, z + 0.1));
     block('wood', x - 1.2, x + 1.2, 3.2, 3.4, -34.2, -28.4);
   }
+
+  // двор: плитка, скамьи, фонари, зелень
+  addYard({ themed, basic, add }, {
+    pavers: [[-34, -3, -50, -12, 0.14]],
+    benches: [[-31, -15, Math.PI / 2], [-22, -15, Math.PI / 2], [-13, -15, Math.PI / 2], [-31, -47, -Math.PI / 2], [-20, -47, -Math.PI / 2], [-9, -47, -Math.PI / 2]],
+    lamps: [[-33, -14], [-23, -14], [-13, -14], [-4, -14], [-33, -30], [-33, -46], [-18, -49], [-4, -49], [30, -14], [30, -48]],
+    pergolas: [[-20, -33, 3], [-10, -27, 2.6]],
+    conifers: [[-34, -22], [-34, -38], [30, -22], [33, -46], [-2, -50]],
+    shrubs: [[-30, -22], [-28, -36], [-14, -20], [-6, -22], [-24, -44], [-14, -44], [29, -26], [31, -40], [-4, -36], [-16, -14], [-26, -26], [-8, -44]],
+    trees: [[-30, -50], [-12, -50], [29, -12], [34, -30]],
+  });
 
   return finish({ width: 200, height: 175, lift: 34, back: 62 });
 }

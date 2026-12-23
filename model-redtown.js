@@ -1,7 +1,7 @@
 // 3D-модель ЖК RED TOWN (ул. Садырбаева, 89): три башни по рендерам, место — по генплану.
 // Оси модели повёрнуты вместе с домом на 8°: +x — к ул. Садырбаева (восток), +z — юг.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
-import { seeded, sheet, pane, createKit } from './model-kit.js';
+import { seeded, sheet, pane, createKit, addYard } from './model-kit.js';
 
 const SHOP = 8.4;                 // два торговых этажа
 const FLOOR = 3.3;
@@ -246,6 +246,16 @@ export function buildRedtown() {
     dummy.scale.set(size, size * 1.15, size);
     dummy.updateMatrix();
     trees.setMatrixAt(i, dummy.matrix);
+  });
+
+  // двор: плитка, скамьи, фонари, зелень
+  addYard({ themed, basic, add }, {
+    benches: [[-24.6, -31, 0], [-24.6, -22, 0], [-24.6, -10, 0], [-24.6, 8, 0], [-24.6, 17, 0], [-34, 21, Math.PI / 2], [-41, 14, Math.PI / 2]],
+    lamps: [[-21, -32], [-21, -20], [-21, -8], [-21, 4], [-21, 16], [-33, 22], [-38, -22], [-26, -37]],
+    pergolas: [[-36, -27, 2.4]],
+    conifers: [[-46, -6], [-44, 6], [-40, -30], [-37, 18], [-20, 38]],
+    shrubs: [[-24, -28], [-24, -16], [-24, -4], [-24, 12], [-26, 22], [-34, 17], [-37, 6], [-44, -12], [-40, 10], [-33, -8], [-27, -12], [-31, 8], [-39, -20]],
+    trees: [[-33, 20], [-26, -34], [-42, 8]],
   });
 
   return finish({ width: 250, height: 175, lift: 34, back: 70 });

@@ -1,7 +1,7 @@
 // 3D-модель жилого дома ONIS по эскизному проекту и рендерам.
 // Локальные оси: +z — фасад на ул. Тыныстанова, -x — северный (бирюзовый) торец, +x — южный (кирпичный).
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
-import { seeded, sheet, pane, sconce, createKit } from './model-kit.js';
+import { seeded, sheet, pane, sconce, createKit, addYard } from './model-kit.js';
 
 const W = 43.2;                 // длинные фасады
 const D = 21;                   // торцы
@@ -236,6 +236,16 @@ export function buildOnis() {
   }), 12.3, 5, 6.3, -2.5, gate - 0.47, Math.PI, 1);
   for (let px = -7.6; px < 2.8; px += 0.45) block('dark', px - 0.04, px + 0.04, -1, 3.6, gate - 0.04, gate + 0.04);
   line(-2.5, 5, gate - 0.5, 12.3, 0.07, 0.07);
+
+  // двор: плитка, скамьи, фонари, зелень
+  addYard({ themed, basic, add }, {
+    pavers: [[-8.2, 3.2, -47, -12, 0.17]],
+    benches: [[-1.5, -18, Math.PI / 2], [-1.5, -26, Math.PI / 2], [-1.5, -34, Math.PI / 2], [-1.5, -42, Math.PI / 2]],
+    lamps: [[-8, -14], [3, -14], [-8, -24], [3, -24], [-8, -34], [3, -34], [-8, -44], [3, -44]],
+    conifers: [[-10.5, -20], [-10.5, -36], [5.5, -28], [5.5, -42]],
+    shrubs: [[-9, -17], [-9, -29], [-9, -41], [4.2, -20], [4.2, -32], [-6, -46], [0, -46], [3.5, -16]],
+    trees: [[-11, -28], [6, -18], [6, -34]],
+  });
 
   return finish({ width: 150, height: 132, lift: 26, back: 44 });
 }

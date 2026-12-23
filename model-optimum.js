@@ -1,7 +1,7 @@
 // 3D-модель жилого дома OPTIMUM по рендерам проекта.
 // Локальные оси: +z — фасад на проспект, +x — сторона с въездом в паркинг, -x — детская площадка.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
-import { seeded, sheet, pane, sconce, createKit } from './model-kit.js';
+import { seeded, sheet, pane, sconce, createKit, addYard } from './model-kit.js';
 
 const W = 29;                   // фасад на проспект и дворовый
 const D = 20.5;                 // боковые фасады
@@ -197,6 +197,16 @@ export function buildOptimum() {
   block('play', -HX - 9.5, -HX - 2, -1, 0.2, -9, 3);
   [[-20.5, -5.5, 1.4, 2.2], [-18.5, -5.5, 1, 1.2], [-20, -1, 2, 0.8]]
     .forEach(([x, z, size, height]) => block('wood', x - size / 2, x + size / 2, 0.2, 0.2 + height, z - size / 2, z + size / 2));
+
+  // двор: плитка, скамьи, фонари, зелень
+  addYard({ themed, basic, add }, {
+    pavers: [[-26, -14.6, -10, 10, 0.2]],
+    benches: [[-15.5, 7, Math.PI / 2], [-22, 8, 0], [-15.5, -10.5, Math.PI / 2]],
+    lamps: [[-26, 9], [-26, -10], [-15, 9.5], [-15, -11]],
+    conifers: [[-27, -4], [-27, 4]],
+    shrubs: [[-25, -9], [-25, 8], [-18, 9.5], [-22, -11], [-15.5, 4.5], [-27, 0]],
+    trees: [[-21, 6]],
+  });
 
   return finish({ width: 108, height: 112, lift: 21, back: 36 });
 }

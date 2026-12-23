@@ -254,6 +254,9 @@
     x = at.x; y = at.y; yaw = at.yaw; pitch = 97;
 
     window.setModelsWalk(true);
+    // у земли видно больше кусков карты, чем помещается в запас готовых картинок (30), — на компьютере увеличиваем его
+    const ready = m.painter && m.painter.renderToTexture && m.painter.renderToTexture.pool;
+    if (!touch && ready && ready._size < 44) ready._size = 44;
     m.setPadding({ left: 0, right: 0, top: 0, bottom: 0 });
     m.setMaxPitch(MAX_PITCH + 2);
     m.setMaxZoom(24);

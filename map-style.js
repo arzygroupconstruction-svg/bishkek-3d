@@ -86,6 +86,45 @@
       sky: ['#c9d3df', '#eef1f4', '#e8eaed'], light: 0.35,
     },
   };
+  // зима: снег на земле и в парках, дороги расчищены и потому темнее земли, вода подо льдом
+  const WINTER = {
+    night: {
+      bg: '#27303f', relief: ['#27303f', '#2f3a4d', '#46546d', '#6b7c99', '#93a5c4', '#c3d1e8'],
+      park: '#2d394b', water: '#23344c', river: '#2a3c56', runway: '#1d2430',
+      institution: '#2a3344', medical: '#2f3242', cemetery: '#2c3748',
+      roads: ['#1d2431', '#1f2837', '#28334a'], casing: '#3b475b', path: '#45536a', rail: '#151b25',
+      buildings: ['#39455a', '#414e64', '#526079'], sky: ['#0c1220', '#39475f', '#232d3d'],
+    },
+    day: {
+      bg: '#e3e9f0', relief: ['#e3e9f0', '#dde4ec', '#dfe6ee', '#e9eef4', '#f5f8fb', '#ffffff'],
+      park: '#ebf0f5', water: '#c9d8e6', river: '#bfd0e0', runway: '#c2cad4',
+      institution: '#dfe5ee', medical: '#e9e4ea', cemetery: '#dde5ec',
+      roads: ['#ccd3dc', '#c3cbd5', '#b9c2cd'], casing: '#f6f9fc', path: '#c0c9d4', rail: '#98a2b0',
+      buildings: ['#f8fafc', '#f1f4f8', '#e0e6ed'], sky: ['#b7c4d3', '#e2e8ef', '#dfe6ee'],
+    },
+  };
+  // закат между днём и ночью: розовое небо и тёплая земля
+  const SUNSET = { sky: ['#6d6a94', '#f0a58e', '#d99a94'] };
+
+  const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const mixColor = (a, b, k) => '#' + hex(a).map((v, i) => Math.round(v + (hex(b)[i] - v) * k).toString(16).padStart(2, '0')).join('');
+  const mix = (a, b, k) => Object.fromEntries(Object.keys(a).map((key) => {
+    const x = a[key], y = b[key];
+    if (typeof x === 'number') return [key, x + (y - x) * k];
+    return [key, Array.isArray(x) ? x.map((c, i) => mixColor(c, y[i], k)) : mixColor(x, y, k)];
+  }));
+  window.mapPalette = (theme, season) => ({ ...THEMES[theme], ...(season === 'winter' ? WINTER[theme] : {}) });
+  // k: 0 — старые цвета, 1 — новые; sunset — переход идёт через закат
+  window.mixPalette = (from, to, k, sunset) => {
+    const p = mix(from, to, k);
+    if (sunset) {
+      const glow = Math.sin(Math.PI * k);
+      p.sky = p.sky.map((c, i) => mixColor(c, SUNSET.sky[i], glow));
+      ['bg', 'park', 'water', 'casing'].forEach((key) => { p[key] = mixColor(p[key], '#c98a86', glow * 0.22); });
+      p.relief = p.relief.map((c, i) => mixColor(c, i < 2 ? '#c98a86' : '#f0a090', glow * (i < 2 ? 0.22 : 0.45)));
+    }
+    return p;
+  };
   const nameRu = ['coalesce', ['get', 'name:ru'], ['get', 'name']];
   const isClass = (list) => ['match', ['get', 'class'], list, true, false];
   const isLine = ['==', ['geometry-type'], 'LineString'];
@@ -117,8 +156,9 @@
     paint: { 'text-color': color, 'text-halo-color': t.bg, 'text-halo-width': 1.3 },
   }, extra);
 
-  window.makeStyle = (theme) => {
-    const t = THEMES[theme];
+  // look — название темы или готовый набор цветов из mapPalette/mixPalette
+  window.makeStyle = (look, season) => {
+    const t = typeof look === 'string' ? window.mapPalette(look, season) : look;
     const roads = (kind) => ROADS.map((r) => line(`road-${r.id}-${kind}`, 'transportation',
       kind === 'edge'
         ? { 'line-color': t.casing, 'line-width': width(r.meters, r.far ? r.far + 0.4 : 0, 1.2) }

@@ -2,7 +2,7 @@
 // Координаты в метрах: x вдоль ряда башен, y вверх, +z — фасад с узкими пилонами (юго-запад на карте),
 // -z — стеклянный фасад с вывесками (северо-восток, двор).
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
-import { seeded, sheet, createKit } from './model-kit.js';
+import { seeded, sheet, createKit, addYard } from './model-kit.js';
 
 const W = 15.5;        // ширина башни вдоль ряда
 const D = 21.5;        // глубина башни
@@ -147,7 +147,8 @@ function shopFace(theme, width, top, seed) {
 }
 
 export function buildGrey() {
-  const { block, face, line, finish } = createKit(COLORS);
+  const kit = createKit(COLORS);
+  const { block, face, line, finish } = kit;
   // обод вокруг башни на высоте y
   const ring = (cx, y, out, thick, name) => {
     const x1 = cx - W / 2 - out, x2 = cx + W / 2 + out, z = D / 2 + out;
@@ -226,6 +227,17 @@ export function buildGrey() {
     block('pier', x1, x2, PODIUM - 0.3, PODIUM + 0.5, D / 2 - 0.7, D / 2 - 0.3);
     [[-4, 2], [3, 2]].forEach(([z, size]) => block('green', cx - width * 0.3, cx + width * 0.3, PODIUM, PODIUM + 0.9, z, z + size));
     line(cx, PODIUM + 0.5, D / 2 - 0.25, width, 0.09, 0.09);
+  });
+
+  // двор со стороны стеклянного фасада
+  addYard({ themed: kit.themed, basic: kit.basic, add: kit.add }, {
+    pavers: [[-36, 36, -33, -11.6, 0.06]],
+    benches: [[-30, -15, Math.PI / 2], [-14, -15, Math.PI / 2], [4, -15, Math.PI / 2], [22, -15, Math.PI / 2], [-22, -29, -Math.PI / 2], [-6, -29, -Math.PI / 2], [12, -29, -Math.PI / 2], [30, -29, -Math.PI / 2]],
+    lamps: [[-34, -14], [-18, -14], [-2, -14], [16, -14], [34, -14], [-34, -31], [-10, -31], [14, -31], [34, -31]],
+    pergolas: [[-10, -23, 3], [14, -23, 2.8]],
+    conifers: [[-38, -20], [38, -20], [-38, -30], [38, -30], [0, -35]],
+    shrubs: [[-26, -20], [-18, -26], [-2, -20], [2, -27], [8, -20], [20, -26], [28, -20], [-30, -26], [32, -26], [-14, -31], [24, -31]],
+    trees: [[-22, -34], [-6, -34], [10, -34], [26, -34], [-36, -25], [36, -25]],
   });
 
   return finish({ width: 175, height: 160, lift: 30, back: 45 });

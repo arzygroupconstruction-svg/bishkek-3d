@@ -1,5 +1,6 @@
 // Ставит 3D-модели объектов на карту (three.js поверх MapLibre).
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
+import { sharedRenderer, snowModel } from './three-map.js';
 import { buildMunchen } from './model-munchen.js';
 import { buildGrey } from './model-grey.js';
 import { buildMono } from './model-mono.js';
@@ -12,7 +13,6 @@ import { buildRedtown } from './model-redtown.js';
 
 const BUILDERS = { munchen: buildMunchen, grey: buildGrey, mono: buildMono, optimum: buildOptimum, onis: buildOnis, metropole: buildMetropole, chicago: buildChicago,
   medina: buildMedina, redtown: buildRedtown };
-let renderer; // один на все модели
 const theme = () => document.documentElement.dataset.theme;
 
 function footprint(o, margin) {
@@ -32,8 +32,10 @@ function layerFor(map, o) {
   const model = BUILDERS[o.model]();
   const scene = new THREE.Scene();
   const camera = new THREE.Camera();
+  let renderer;
   scene.add(model.object);
   model.setTheme(theme());
+  snowModel(model.body);
 
   // нажатие по дому: луч из точки экрана в модель
   const ray = new THREE.Raycaster();
@@ -66,9 +68,7 @@ function layerFor(map, o) {
     layer: {
       id: `model-${o.model}`, type: 'custom', renderingMode: '3d',
       onAdd(_, gl) {
-        if (renderer) return;
-        renderer = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true });
-        renderer.autoClear = false;
+        renderer = sharedRenderer(map, gl);
       },
       render(gl, args) {
         const ground = map.queryTerrainElevation(o.coords) || 0;
@@ -80,6 +80,10 @@ function layerFor(map, o) {
           .multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
         camera.projectionMatrix = new THREE.Matrix4().fromArray(args.defaultProjectionData.mainMatrix).multiply(place);
         model.update(map.getBearing(), o.heading || 0);
+        // «Рост города»: наши дома поднимаются последними
+        const grown = window.cityLife ? window.cityLife.modelGrowth(o.id) : 1;
+        if (grown <= 0) return;
+        model.object.scale.y = grown;
         renderer.resetState();
         renderer.render(scene, camera);
       },
@@ -93,14 +97,15 @@ window.whenMapLoaded.then(() => {
   const added = objects.map((o) => {
     const entry = layerFor(map, o);
     // дом закрывает подписи карты позади себя, а точки «Рядом» остаются поверх
-    map.addLayer(entry.layer, map.getLayer('near-ring') ? 'near-ring' : undefined);
+    map.addLayer(entry.layer, map.getLayer('near-dots') ? 'near-dots' : undefined);
     return entry;
   });
 
   // на участке стройки старые домики с карты убираем
   if (objects.length) {
     const site = { type: 'MultiPolygon', coordinates: objects.map((o) => [footprint(o, 4)]) };
-    map.setFilter('buildings', ['>', ['distance', site], 0]);
+    window.siteFilter = ['>', ['distance', site], 0];
+    window.setBuildingFilter ? window.setBuildingFilter() : map.setFilter('buildings', window.siteFilter);
   }
 
   window.siteRing = footprint;

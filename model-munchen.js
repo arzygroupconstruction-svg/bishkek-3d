@@ -208,6 +208,56 @@ export function buildMunchen() {
     });
   });
 
+  // настоящий рельеф окон: рамы, подоконники и козырьки над витринами торчат из стены,
+  // поэтому при взгляде сбоку и на прогулке окна читаются как окна, а не как рисунок
+  {
+    const WIN_W = 1.6, WIN_H = 2.25, JAMB = 0.09, DEPTH = 0.16;
+    const cells = [];                  // середина окна: u вдоль дома, высота низа
+    SECTIONS.forEach((s) => s.columns.forEach((u) => {
+      for (let f = 0; f < 12; f++) cells.push([u, PLINTH + f * FLOOR + 0.55]);
+    }));
+    const unit = new THREE.BoxGeometry(1, 1, 1);
+    const dummy = new THREE.Object3D();
+    [[-1, 1], [1, 0.82]].forEach(([side, shade]) => {
+      const material = basic();
+      themed.push((theme) => material.color.set(COLORS[theme].frame).multiplyScalar(theme === 'night' ? 0.55 * shade + 0.1 : shade));
+      const parts = cells.length * 4;
+      const mesh = new THREE.InstancedMesh(unit, material, parts);
+      let i = 0;
+      const put = (u, h, sx, sy, sz, dx, dy) => {
+        // sx — вдоль дома, sy — высота, sz — вынос от стены
+        dummy.position.set(side * (W / 2 + sz / 2 - 0.02), h + dy, -L / 2 + u + dx);
+        dummy.scale.set(sz, sy, sx);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i++, dummy.matrix);
+      };
+      cells.forEach(([u, h]) => {
+        put(u, h, JAMB, WIN_H, DEPTH, -WIN_W / 2 + JAMB / 2, WIN_H / 2);   // левая стойка
+        put(u, h, JAMB, WIN_H, DEPTH, WIN_W / 2 - JAMB / 2, WIN_H / 2);    // правая стойка
+        put(u, h, WIN_W, 0.1, DEPTH, 0, WIN_H - 0.05);                      // перемычка
+        put(u, h, WIN_W + 0.3, 0.1, DEPTH + 0.22, 0, -0.05);                // подоконник
+      });
+      group.add(mesh);
+    });
+
+    // козырёк над витринами первого этажа: тёмная плита с белой кромкой
+    const awning = new THREE.BoxGeometry(1, 0.22, 1);
+    for (let k = 0; k < piers.length - 1; k++) {
+      const width = piers[k + 1] - piers[k] - 1.4;
+      [-1, 1].forEach((side) => {
+        const mesh = new THREE.Mesh(awning, solid('cornice'));
+        mesh.scale.set(0.9, 1, width);
+        mesh.position.set(side * (W / 2 + P + 0.45), 4.5, -L / 2 + piers[k] + 0.7 + width / 2);
+        group.add(mesh);
+      });
+    }
+    // парапет по краю плоской крыши
+    SECTIONS.forEach((s) => {
+      const length = s.to - s.from;
+      [-1, 1].forEach((side) => block('roof', side * (W / 2 - 0.15) - 0.15, 0.3, s.from, length, s.top - 0.05, 0.6));
+    });
+  }
+
   // светодиодные линии и свечение вокруг них
   const led = basic();
   const bloom = basic({ transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false });
