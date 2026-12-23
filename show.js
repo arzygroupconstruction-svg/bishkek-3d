@@ -272,19 +272,17 @@ function startFilm(full) {
   const draw = () => {
     ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
     ctx.textBaseline = 'middle';
-    if (!document.body.classList.contains('no-names') && !document.body.classList.contains('no-text')) document.querySelectorAll('.marker').forEach((el) => {
+    if (!document.body.classList.contains('no-names') && !document.body.classList.contains('no-text')) [...document.querySelectorAll('.marker')].sort((a, b) => a.style.zIndex - b.style.zIndex).forEach((el) => {
       const r = el.firstElementChild.getBoundingClientRect(), l = el.lastElementChild.getBoundingClientRect();
       if (!r.width || r.right < 0 || r.left > innerWidth || l.bottom < 0 || r.top > innerHeight) return;
       ctx.globalAlpha = Number(getComputedStyle(el).opacity);
       ctx.fillStyle = color('--accent');
       ctx.fillRect(l.left * px, l.top * px, Math.max(1, l.width * px), l.height * px);
-      pill(r.left * px, r.top * px, r.width * px, r.height * px);
-      ctx.fillStyle = color('--accent');
-      ctx.beginPath(); ctx.arc((r.left + 17.5) * px, (r.top + r.height / 2) * px, 3.5 * px, 0, 7); ctx.fill();
-      ctx.fillStyle = color('--text');
+      ctx.beginPath(); ctx.roundRect(r.left * px, r.top * px, r.width * px, r.height * px, 8 * px); ctx.fill();
+      ctx.fillStyle = color('--page');
       ctx.font = `700 ${12 * px}px ${font}`; ctx.textAlign = 'left';
       ctx.letterSpacing = `${0.72 * px}px`;
-      ctx.fillText(el.textContent.toUpperCase(), (r.left + 28) * px, (r.top + r.height / 2) * px);
+      ctx.fillText(el.textContent.toUpperCase(), (r.left + 11) * px, (r.top + r.height / 2) * px);
       ctx.letterSpacing = '0px';
     });
     ctx.globalAlpha = 1;

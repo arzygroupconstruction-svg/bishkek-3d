@@ -94,6 +94,7 @@
         const overlaps = (r) => placed.some((p) => r.left < p.right + 6 && r.right > p.left - 6 && r.top < p.bottom + 6 && r.bottom > p.top - 6);
         while (overlaps(box(line)) && line < 420) line += 8;
         placed.push(box(line));
+        el.style.zIndex = markers.size - placed.length; // ближние сверху: чужая линия не перечёркивает название
         el.style.setProperty('--roof', `${Math.round(roof)}px`);
         el.style.setProperty('--line', `${line}px`);
       });
@@ -206,7 +207,7 @@
     const el = document.createElement('button');
     el.className = 'marker';
     el.setAttribute('aria-label', o.name);
-    el.innerHTML = `<span><i></i>${esc(o.name)}</span><b></b>`;
+    el.innerHTML = `<span>${esc(o.name)}</span><b></b>`;
     el.onclick = (e) => { e.stopPropagation(); select(o); };
     markers.set(o, new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(o.coords).addTo(map));
   });

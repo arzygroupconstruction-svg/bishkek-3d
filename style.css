@@ -3,7 +3,7 @@
   --page: #0e131b;
   --text: #f4f6fb;
   --muted: rgba(235, 240, 255, .6);
-  --accent: #f2c586;
+  --accent: #ffffff;
 
   --glass: rgba(28, 36, 52, .44);
   --glass-shine: rgba(255, 255, 255, .09);
@@ -20,7 +20,7 @@
   --page: #e8eaed;
   --text: #1d1f24;
   --muted: rgba(40, 46, 58, .66);
-  --accent: #a8682f;
+  --accent: #1d1f24;
 
   --glass: rgba(255, 255, 255, .48);
   --glass-shine: rgba(255, 255, 255, .5);
@@ -46,7 +46,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 [hidden] { display: none !important; }
 
 /* ---------- стекло ---------- */
-.panel, .card, .views, .theme, .status, .play, .show-count, .show-stop, .show-caption, .marker span,
+.panel, .card, .views, .theme, .status, .play, .show-count, .show-stop, .show-caption,
 .tours, .saved, .unclean, .maplibregl-ctrl.maplibregl-ctrl-group {
   background: linear-gradient(155deg, var(--glass-shine), transparent 45%), var(--glass);
   -webkit-backdrop-filter: blur(26px) saturate(180%);
@@ -58,7 +58,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* блик по кромке: ярче сверху слева и снизу справа */
 .panel::before, .card::before, .views::before, .play::before, .theme::before, .status::before,
-.marker span::before, .maplibregl-ctrl.maplibregl-ctrl-group::before {
+.maplibregl-ctrl.maplibregl-ctrl-group::before {
   content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
   background: linear-gradient(145deg, var(--rim-bright), transparent 32%, transparent 68%, var(--rim-soft));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
@@ -121,9 +121,9 @@ svg.icon { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-w
 .status { top: 16px; left: 50%; transform: translateX(-50%); padding: 8px 18px; border-radius: 999px; font-size: 12px; white-space: nowrap; }
 
 /* ---------- названия объектов на выносных линиях ---------- */
+.maplibregl-canvas-container { isolation: isolate; } /* порядок табличек не должен перекрывать кнопки карты */
 .marker { display: flex; flex-direction: column; align-items: center; pointer-events: none; }
-.marker span { position: relative; display: flex; align-items: center; gap: 7px; border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; pointer-events: auto; cursor: pointer; }
-.marker i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.marker span { border-radius: 8px; padding: 6px 11px; background: var(--accent); color: var(--page); box-shadow: var(--shadow); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; pointer-events: auto; cursor: pointer; }
 .marker b { position: relative; width: 1.5px; height: var(--line, 70px); margin-bottom: var(--roof, 0px); background: var(--accent); }
 .marker b::after { content: ''; position: absolute; left: -2.75px; bottom: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 
